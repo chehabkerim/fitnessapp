@@ -2,6 +2,7 @@ import { badgeRepo } from './badges';
 import type { RepoCtx } from './context';
 import { dataRepo } from './data';
 import { exerciseRepo } from './exercises';
+import { progressRepo } from './progress';
 import { appStateRepo, settingsRepo } from './settings';
 import { templateRepo } from './templates';
 import { workoutRepo } from './workouts';
@@ -15,6 +16,7 @@ export function createRepos(ctx: RepoCtx) {
     workouts: workoutRepo(ctx),
     data: dataRepo(ctx),
     badges: badgeRepo(ctx),
+    progress: progressRepo(ctx),
   };
 }
 
@@ -25,4 +27,5 @@ export type { WorkoutDetail, WorkoutEntry, HistoryRow, Session, WorkoutSummary, 
 export type { LibraryGroup, ExerciseInput } from './exercises';
 export type { TemplateDetail, TemplateItemInput } from './templates';
 export type { BadgeOverview } from './badges';
+export type { GymLogImportResult } from './progress';
 export { validateExport, ImportError, EXPORT_FORMAT, EXPORT_VERSION, type ExportFile } from './data';

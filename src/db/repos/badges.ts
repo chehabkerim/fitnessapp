@@ -1,37 +1,14 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import { toLocalDate } from '../../lib/dates';
-import { BADGE_BY_ID, badgeStatuses, evaluateBadges, replayBadgeStats, type BadgeStats, type BadgeStatus, type BadgeWorkout } from '../../lib/badges';
-import { appState, badgesEarned, exercises, sets, templates, workoutExercises, workouts, type BadgeEarnedRow } from '../schema';
+import { BADGE_BY_ID, badgeStatuses, evaluateBadges, replayBadgeStats, type BadgeStats, type BadgeStatus } from '../../lib/badges';
+import { appState, badgesEarned, templates, type BadgeEarnedRow } from '../schema';
 import type { AppDb } from '../types';
 import type { RepoCtx } from './context';
+import { loadHistory } from './history';
 
 /** Current version of the silent backfill; bump to re-run it for everyone after new badges are added. */
 export const BADGES_VERSION = 1;
-
-/** Finished workouts in the shape the badge logic needs (3 queries, no per-workout reads). */
-function badgeWorkouts(db: AppDb): BadgeWorkout[] {
-  const ws = db.select().from(workouts).where(isNotNull(workouts.endedAt)).orderBy(asc(workouts.startedAt)).all();
-  if (!ws.length) return [];
-  const ids = ws.map((w) => w.id);
-  const wes = db
-    .select({ we: workoutExercises, exercise: exercises })
-    .from(workoutExercises)
-    .innerJoin(exercises, eq(exercises.id, workoutExercises.exerciseId))
-    .where(inArray(workoutExercises.workoutId, ids))
-    .orderBy(asc(workoutExercises.position))
-    .all();
-  const allSets = wes.length ? db.select().from(sets).where(inArray(sets.workoutExerciseId, wes.map((r) => r.we.id))).orderBy(asc(sets.position)).all() : [];
-  const setsByWe = new Map<number, typeof allSets>();
-  for (const s of allSets) setsByWe.set(s.workoutExerciseId, [...(setsByWe.get(s.workoutExerciseId) ?? []), s]);
-  const entriesByWorkout = new Map<number, BadgeWorkout['entries']>();
-  for (const r of wes) {
-    const list = entriesByWorkout.get(r.we.workoutId) ?? [];
-    list.push({ exerciseId: r.exercise.id, exercise: r.exercise, sets: setsByWe.get(r.we.id) ?? [], plannedSets: r.we.plannedSets });
-    entriesByWorkout.set(r.we.workoutId, list);
-  }
-  return ws.map((w) => ({ id: w.id, date: w.date, startedAt: w.startedAt, endedAt: w.endedAt!, templateId: w.templateId, plannedSets: w.plannedSets, entries: entriesByWorkout.get(w.id) ?? [] }));
-}
 
 const templateIds = (db: AppDb) => db.select({ id: templates.id }).from(templates).all().map((t) => t.id);
 
@@ -40,7 +17,7 @@ const templateIds = (db: AppDb) => db.select({ id: templates.id }).from(template
  * Stored badges are never removed here: edits and deletions don't take a badge away.
  */
 export function awardBadges(db: AppDb, now = Date.now()): BadgeEarnedRow[] {
-  const { earned } = evaluateBadges(badgeWorkouts(db), templateIds(db), toLocalDate(new Date(now)));
+  const { earned } = evaluateBadges(loadHistory(db), templateIds(db), toLocalDate(new Date(now)));
   const have = new Set(db.select({ id: badgesEarned.badgeId }).from(badgesEarned).all().map((r) => r.id));
   const fresh = [...earned].filter(([id]) => !have.has(id) && BADGE_BY_ID.has(id));
   if (!fresh.length) return [];
@@ -71,7 +48,7 @@ export function badgeRepo({ db, changed }: RepoCtx) {
     overview(now = Date.now()): BadgeOverview {
       const rows = db.select().from(badgesEarned).all();
       const earned = new Map(rows.map((r) => [r.badgeId, r]));
-      const stats = replayBadgeStats(badgeWorkouts(db), templateIds(db), toLocalDate(new Date(now)));
+      const stats = replayBadgeStats(loadHistory(db), templateIds(db), toLocalDate(new Date(now)));
       return { stats, statuses: badgeStatuses(stats, new Set(earned.keys())), earned };
     },
 

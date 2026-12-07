@@ -53,7 +53,8 @@ export default function PastWorkout() {
     >
       {row && (
         <Text color="muted" numeric style={styles.meta}>
-          {formatDuration(row.durationMs)} · {formatVolumeIn(row.volume, units)} {unitLabel(units)} · {row.setsCompleted} sets
+          {row.workout.importKey == null ? `${formatDuration(row.durationMs)} · ` : 'Imported · '}
+          {formatVolumeIn(row.volume, units)} {unitLabel(units)} · {row.setsCompleted} sets
         </Text>
       )}
 

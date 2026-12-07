@@ -1,4 +1,4 @@
-import { headlineRecord, lastDoneLabel, orderByUpNext, weekTotals } from './train';
+import { lastDoneLabel, orderByUpNext, weekTotals } from './train';
 
 const templates = [
   { id: 1, name: 'Back & Chest', position: 0 },
@@ -48,11 +48,5 @@ describe('labels and totals', () => {
       { date: '2026-09-20', volume: 9999, setsCompleted: 30 }, // Sunday of last week
     ];
     expect(weekTotals(rows, '2026-09-24')).toEqual({ workouts: 2, volume: 12480, sets: 44 });
-  });
-
-  it('headlines the most meaningful record', () => {
-    expect(headlineRecord(['reps', 'e1rm', 'heaviest'])).toBe('heaviest');
-    expect(headlineRecord(['volume', 'reps'])).toBe('volume');
-    expect(headlineRecord([])).toBeUndefined();
   });
 });

@@ -1,12 +1,12 @@
 // Badge statistics, computed by replaying finished workouts in order. Pure: the repository supplies the data.
 import { addDays, daysBetween, weekStart } from '../dates';
-import type { ExerciseKind, SetValues } from '../domain';
-import { bestsOf, detectPRs, type Bests, type PrMetric } from '../prs';
+import type { SetValues } from '../domain';
+import { replayPRs, type PrExercise } from '../prs';
 import { isWorkingSet, workoutVolume } from '../volume';
 
 export interface BadgeWorkoutEntry {
   exerciseId: number;
-  exercise: ExerciseKind;
+  exercise: PrExercise;
   sets: SetValues[];
   /** Sets the template planned for this exercise when the workout started (null: not from a template). */
   plannedSets: number | null;
@@ -30,7 +30,7 @@ export interface BadgeStats {
   bestWeekRun: number;
   /** The run you can still extend: ending this week if it already has 2+, else ending last week. */
   currentWeekRun: number;
-  /** Personal records: one per exercise per workout that beat its history (first sessions are the baseline). */
+  /** Personal records: one per exercise per workout that beat its best (detectPR; first sessions are the baseline). */
   records: number;
   cleanSweep: boolean;
   volumeKg: number;
@@ -41,8 +41,6 @@ export interface BadgeStats {
   fullRotation: boolean;
 }
 
-/** The PR metrics that count for badges (holds are left out). */
-const BADGE_METRICS: PrMetric[] = ['heaviest', 'e1rm', 'volume', 'reps'];
 const EARLY_BEFORE_HOUR = 8;
 const LATE_FROM_HOUR = 21;
 const COMEBACK_DAYS = 14;
@@ -60,11 +58,6 @@ export const emptyStats = (): BadgeStats => ({
   noSetLeftBehind: false,
   fullRotation: false,
 });
-
-/** Merge a session's bests into an exercise's running bests. */
-function mergeBests(into: Bests, add: Bests) {
-  for (const [m, v] of Object.entries(add) as [PrMetric, number][]) if (into[m] == null || v > into[m]!) into[m] = v;
-}
 
 /** Weeks (Monday dates) with 2+ workouts, from per-week counts. */
 function qualifyingWeeks(weekCounts: Map<string, number>): Set<string> {
@@ -103,7 +96,7 @@ const nextWeek = (w: string) => addDays(w, 7);
 export function replayBadgeStats(workouts: BadgeWorkout[], templateIds: number[], today: string, after?: (w: BadgeWorkout, s: BadgeStats) => void): BadgeStats {
   const ordered = [...workouts].sort((a, b) => a.startedAt - b.startedAt || a.id - b.id);
   const s = emptyStats();
-  const history = new Map<number, Bests>(); // exerciseId → bests so far
+  const records = replayPRs(ordered); // the same PR rule as everywhere else (holds don't count)
   const weekCounts = new Map<string, number>();
   const weekTemplates = new Map<string, Set<number>>();
   const allTemplates = new Set(templateIds);
@@ -120,21 +113,12 @@ export function replayBadgeStats(workouts: BadgeWorkout[], templateIds: number[]
     if (prevDate != null && daysBetween(prevDate, w.date) >= COMEBACK_DAYS) s.comeback = true;
     prevDate = w.date;
 
-    // Records: each exercise against its own history before this workout.
-    const trained = w.entries.filter((e) => e.sets.some(isWorkingSet));
-    let withRecord = 0;
-    for (const e of trained) {
-      const past = history.get(e.exerciseId) ?? {};
-      const broken = detectPRs(e.sets, past, e.exercise).filter((r) => BADGE_METRICS.includes(r.metric));
-      if (broken.length) withRecord++;
+    // Records: exercises that beat their best before this workout.
+    const r = records.get(w.id);
+    if (r) {
+      s.records += r.prs.size;
+      if (r.trained.size >= 3 && r.prs.size === r.trained.size) s.cleanSweep = true;
     }
-    for (const e of trained) {
-      const past = history.get(e.exerciseId) ?? {};
-      mergeBests(past, bestsOf(e.sets, e.exercise));
-      history.set(e.exerciseId, past);
-    }
-    s.records += withRecord;
-    if (trained.length >= 3 && withRecord === trained.length) s.cleanSweep = true;
 
     // No Set Left Behind: every set the template planned was completed.
     if (w.templateId != null && w.plannedSets != null && w.plannedSets > 0) {

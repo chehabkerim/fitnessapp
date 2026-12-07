@@ -11,8 +11,7 @@ import { beginRest } from '@/features/workouts/rest';
 import { usePointerFine } from '@/hooks/usePointerFine';
 import { EQUIPMENT_LABELS, MUSCLE_LABELS, type Units } from '@/lib/domain';
 import { chipsFor } from '@/lib/keypad';
-import { PR_LABELS, prFlags } from '@/lib/prs';
-import { headlineRecord } from '@/lib/train';
+import { prFlags, prLabel, seriesHistory, workingWeight } from '@/lib/prs';
 import { displayWeight, parseDecimal, parseInteger, toKg, unitLabel } from '@/lib/units';
 import { haptics } from '@/platform/haptics';
 import { useKeyShortcuts } from '@/platform/keys';
@@ -68,10 +67,10 @@ export function FocusWorkout({ detail, onFinish, onDiscard }: { detail: WorkoutD
   const allDone = !!entry && entry.sets.length > 0 && entry.sets.every((s) => s.completedAt != null);
 
   const context = useLive(
-    (r) => (entry ? { last: r.workouts.lastSession(entry.exercise.id, workoutId), bests: r.workouts.historyBests(entry.exercise, detail.workout.startedAt, workoutId) } : null),
+    (r) => (entry ? { last: r.workouts.lastSession(entry.exercise.id, workoutId), past: r.workouts.prPast(entry.exercise.id, detail.workout.startedAt, workoutId) } : null),
     [entry?.we.id, workoutId],
   );
-  const prIds = new Set(entry && context ? prFlags(entry.sets, context.bests, entry.exercise).keys() : []);
+  const prIds = new Set(entry && context ? prFlags(entry.sets, seriesHistory(context.past, entry.exercise, workingWeight(entry.sets, entry.exercise)), entry.exercise).keys() : []);
 
   // After completing with the keyboard, move focus to the next set's weight.
   useEffect(() => {
@@ -139,12 +138,12 @@ export function FocusWorkout({ detail, onFinish, onDiscard }: { detail: WorkoutD
     haptics.strong();
     const fresh = repos.workouts.detail(workoutId)?.entries.find((e) => e.we.id === entry.we.id);
     if (fresh) {
-      const bests = repos.workouts.historyBests(fresh.exercise, detail.workout.startedAt, workoutId);
-      const metrics = prFlags(fresh.sets, bests, fresh.exercise).get(set.id);
-      const metric = metrics && headlineRecord(metrics);
+      // The PLUS ULTRA moment: detectPR (via prFlags) against this exercise's current series.
+      const history = seriesHistory(repos.workouts.prPast(fresh.exercise.id, detail.workout.startedAt, workoutId), fresh.exercise, workingWeight(fresh.sets, fresh.exercise));
+      const pr = prFlags(fresh.sets, history, fresh.exercise).get(set.id);
       const done = fresh.sets.find((s) => s.id === set.id)!;
-      if (metric) {
-        setBanner({ record: PR_LABELS[metric], value: formatSetLong(done, fresh.exercise, units) });
+      if (pr) {
+        setBanner({ record: prLabel(pr, fresh.exercise), value: formatSetLong(done, fresh.exercise, units) });
         haptics.strong();
       } else setBanner(null);
       beginRest(repos, fresh, () => setSheet('notify'));

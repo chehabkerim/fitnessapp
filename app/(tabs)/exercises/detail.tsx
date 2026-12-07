@@ -9,7 +9,7 @@ import { formatRecord, formatSetLong } from '@/features/workouts/format';
 import { EQUIPMENT_LABELS, LOG_TYPE_LABELS } from '@/lib/domain';
 import { estimateOneRepMax } from '@/lib/e1rm';
 import { formatDay } from '@/lib/format';
-import { bestsOf, metricsFor, PR_LABELS } from '@/lib/prs';
+import { bestSet, prLabel, seriesHistory, type PrKind } from '@/lib/prs';
 import { displayWeight, unitLabel } from '@/lib/units';
 import { photos } from '@/platform/photos';
 import { fonts, radius, space, useTheme } from '@/theme';
@@ -33,8 +33,20 @@ export default function ExerciseDetail() {
     );
   }
 
-  const bests = bestsOf(sessions.flatMap((s) => s.sets), exercise);
-  const metrics = metricsFor(exercise);
+  // PRs are measured against the current series (a 40%+ jump in working weight starts a new one).
+  const best = bestSet(seriesHistory([...sessions].reverse().map((s) => s.sets), exercise), exercise);
+  const bestKind: PrKind = exercise.logType === 'duration' ? 'duration' : exercise.logType === 'reps' ? 'reps' : 'weight';
+  const bestText = !best
+    ? '—'
+    : bestKind === 'duration'
+      ? formatRecord({ kind: 'duration', value: best.durationSec!, weightKg: null }, exercise, units)
+      : bestKind === 'reps'
+        ? formatRecord({ kind: 'reps', value: best.reps!, weightKg: null }, exercise, units)
+        : formatRecord({ kind: 'reps', value: best.reps!, weightKg: best.weightKg }, exercise, units);
+  const records = [
+    { key: 'best', label: prLabel({ kind: bestKind }, exercise), value: bestText },
+    { key: 'sessions', label: 'Sessions', value: String(sessions.length) },
+  ];
   const each = exercise.loadMode === 'per_dumbbell';
   const chartPoints =
     exercise.logType === 'weight_reps'
@@ -99,10 +111,10 @@ export default function ExerciseDetail() {
         <Text color="muted">Records appear after your first session with this exercise.</Text>
       ) : (
         <View style={styles.prGrid}>
-          {metrics.map((m) => (
-            <View key={m} style={[styles.prCard, { borderColor: c.line, backgroundColor: c.surface }]} accessible accessibilityLabel={`${PR_LABELS[m]}: ${bests[m] != null ? formatRecord({ metric: m, value: bests[m]!, previous: 0 }, exercise, units) : 'none yet'}`}>
-              <Text variant="caption" color="muted">{PR_LABELS[m]}</Text>
-              <RecordValue text={bests[m] != null ? formatRecord({ metric: m, value: bests[m]!, previous: 0 }, exercise, units) : '—'} />
+          {records.map((rec) => (
+            <View key={rec.key} style={[styles.prCard, { borderColor: c.line, backgroundColor: c.surface }]} accessible accessibilityLabel={`${rec.label}: ${rec.value === '—' ? 'none yet' : rec.value}`}>
+              <Text variant="caption" color="muted">{rec.label}</Text>
+              <RecordValue text={rec.value} />
             </View>
           ))}
         </View>

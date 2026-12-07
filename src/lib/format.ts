@@ -77,3 +77,9 @@ export const restTitle = (remainingSec: number) => `${formatClock(Math.ceil(rema
 export function formatVolume(v: number): string {
   return Math.round(v).toLocaleString('en-GB');
 }
+
+/** "2026-09" → "Sep"; with the year: "Sep 2026". */
+export function formatMonth(month: string, withYear = false): string {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return withYear ? `${MONTHS[m - 1]} ${y}` : MONTHS[m - 1]!;
+}

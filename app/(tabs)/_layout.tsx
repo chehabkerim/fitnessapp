@@ -17,8 +17,8 @@ const TABS: { name: string; href: Href; label: string; icon: IconName; visible: 
   { name: 'food', href: '/food', label: 'Food', icon: 'food', visible: FEATURES.food },
   { name: 'workouts', href: '/workouts', label: 'Train', icon: 'train', visible: true },
   { name: 'history', href: '/history', label: 'History', icon: 'history', visible: true },
-  { name: 'exercises', href: '/exercises', label: 'Exercises', icon: 'list', visible: true },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress', visible: FEATURES.progress },
+  { name: 'exercises', href: '/exercises', label: 'Exercises', icon: 'list', visible: true },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings', visible: true },
 ];
 

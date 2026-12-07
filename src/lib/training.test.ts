@@ -1,7 +1,6 @@
 import type { ExerciseKind, SetValues } from './domain';
 import { estimateOneRepMax } from './e1rm';
 import { prefillAt, prefillForNewSet, previousFor } from './previous';
-import { bestsOf, detectPRs, metricsFor, prFlags } from './prs';
 import { adjustRest, isRestOver, remainingMs, resolveRestSec, startRest } from './rest';
 import { setVolume, workoutVolume } from './volume';
 
@@ -44,41 +43,7 @@ describe('estimated 1RM', () => {
   });
 });
 
-describe('personal records', () => {
-  it('picks metrics by exercise kind', () => {
-    expect(metricsFor(barbellLike)).toEqual(['heaviest', 'e1rm', 'reps', 'volume']);
-    expect(metricsFor(dips)).toEqual(['heaviest', 'reps', 'volume']);
-    expect(metricsFor({ logType: 'duration', loadMode: 'total' })).toEqual(['duration']);
-  });
-
-  it('ignores warm-ups and incomplete sets in bests', () => {
-    const b = bestsOf([set(1, 100, 1, { isWarmup: true }), set(2, 80, 5), set(3, 90, 5, { completedAt: null })], barbellLike);
-    expect(b.heaviest).toBe(80);
-    expect(b.reps).toBe(5);
-  });
-
-  it('reports records a finished workout broke, and nothing on the first session', () => {
-    const history = bestsOf([set(1, 60, 8), set(2, 60, 7)], barbellLike);
-    const prs = detectPRs([set(3, 62.5, 8), set(4, 60, 6)], history, barbellLike);
-    expect(prs.map((p) => p.metric)).toEqual(['heaviest', 'e1rm', 'volume']);
-    expect(prs[0]).toEqual({ metric: 'heaviest', value: 62.5, previous: 60 });
-    expect(detectPRs([set(3, 62.5, 8)], {}, barbellLike)).toEqual([]);
-  });
-
-  it('flags the set that breaks a record live, but not a repeat of it', () => {
-    const history = bestsOf([set(1, 22.5, 10)], dumbbell);
-    const flags = prFlags([set(10, 22.5, 10), set(11, 25, 8), set(12, 25, 8)], history, dumbbell);
-    expect(flags.has(10)).toBe(false);
-    expect(flags.get(11)).toEqual(expect.arrayContaining(['heaviest']));
-    expect(flags.has(12)).toBe(false);
-  });
-
-  it('counts per-dumbbell volume ×2 but keeps the heaviest weight as entered', () => {
-    const b = bestsOf([set(1, 22.5, 10)], dumbbell);
-    expect(b.heaviest).toBe(22.5);
-    expect(b.volume).toBe(450);
-  });
-});
+// Personal records: see prs.test.ts.
 
 describe('previous and prefill', () => {
   const last = [set(1, 60, 8), set(2, 60, 7), set(3, 57.5, 8)];

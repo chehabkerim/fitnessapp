@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-import { COLOR_SCHEMES, EQUIPMENT, LOAD_MODES, LOG_TYPES, type Muscle } from '../lib/domain';
+import { COLOR_SCHEMES, DIRECTIONS, EQUIPMENT, LOAD_MODES, LOG_TYPES, type Muscle } from '../lib/domain';
 
 // Timestamps are epoch ms; dates are local YYYY-MM-DD; weights are kg.
 const now = sql`(unixepoch('subsec') * 1000)`;
@@ -53,6 +53,8 @@ export const exercises = sqliteTable(
     equipment: text('equipment', { enum: EQUIPMENT }).notNull(),
     logType: text('log_type', { enum: LOG_TYPES }).notNull().default('weight_reps'),
     loadMode: text('load_mode', { enum: LOAD_MODES }).notNull().default('total'),
+    // 'lower' for assisted movements: less assistance is progress and a PR.
+    direction: text('direction', { enum: DIRECTIONS }).notNull().default('higher'),
     primaryMuscles: text('primary_muscles', { mode: 'json' }).$type<Muscle[]>().notNull().default(sql`'[]'`),
     secondaryMuscles: text('secondary_muscles', { mode: 'json' }).$type<Muscle[]>().notNull().default(sql`'[]'`),
     defaultRestSec: integer('default_rest_sec'),
@@ -100,11 +102,13 @@ export const workouts = sqliteTable(
     startedAt: integer('started_at').notNull(),
     endedAt: integer('ended_at'), // null = in progress
     plannedSets: integer('planned_sets'), // sets the template planned when the workout started (null: not from a template)
+    plannedExercises: integer('planned_exercises'), // exercises planned at the start (template, or an imported session)
+    importKey: text('import_key'), // set for workouts brought in by an importer, so a re-run never duplicates them
     notes: text('notes'),
     estimatedKcal: real('estimated_kcal'), // kept for later phases; not shown
     ...timestamps,
   },
-  (t) => [index('workouts_date_idx').on(t.date), index('workouts_ended_idx').on(t.endedAt)],
+  (t) => [index('workouts_date_idx').on(t.date), index('workouts_ended_idx').on(t.endedAt), uniqueIndex('workouts_import_key_uq').on(t.importKey)],
 );
 
 export const workoutExercises = sqliteTable(
@@ -117,6 +121,8 @@ export const workoutExercises = sqliteTable(
     restSec: integer('rest_sec'),
     notes: text('notes'),
     plannedSets: integer('planned_sets'), // from the template when the workout started (null: added by hand)
+    loggedPr: integer('logged_pr', { mode: 'boolean' }), // a PR flag carried over from an imported log (history only)
+    loggedDone: integer('logged_done', { mode: 'boolean' }), // an imported log's done flag (null: not imported)
   },
   (t) => [index('workout_exercises_workout_idx').on(t.workoutId, t.position), index('workout_exercises_exercise_idx').on(t.exerciseId)],
 );

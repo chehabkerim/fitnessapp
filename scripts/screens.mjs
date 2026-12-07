@@ -240,10 +240,36 @@ async function allEarned(p) {
   await p.getByText(/Imported your backup/).waitFor();
 }
 
+/** Progress, filled from the synthetic sample gym log (imported with the hidden Settings tool). */
+async function progress(scheme) {
+  const ctx = await context(mkdtempSync(join(tmpdir(), `screens-progress-${scheme}-`)), { touch: false });
+  await ctx.clock.install({ time: new Date('2026-12-01T18:00:00') });
+  await ctx.clock.resume();
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/settings`);
+  if (scheme !== 'Neon') await p.getByRole('radio', { name: new RegExp(`^${scheme} colour scheme`) }).click();
+  const version = p.getByText(/^Version /);
+  for (let i = 0; i < 5; i++) await version.click();
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Import gym log (JSON)' }).click()]);
+  await chooser.setFiles(new URL('../e2e/fixtures/gym-log-sample.json', import.meta.url).pathname);
+  await p.getByText(/^Imported /).waitFor();
+  await p.getByRole('tab', { name: 'Progress' }).click();
+  await p.getByText(/PRs this year/).waitFor();
+  await p.waitForTimeout(600);
+  await p.screenshot({ path: join(OUT, `14-progress-${scheme.toLowerCase()}.png`) });
+  if (scheme === 'Neon') {
+    await p.setViewportSize({ width: 390, height: 3500 });
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, '14-progress-full-neon.png') });
+  }
+  await close(ctx);
+}
+
 const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Volt', 'Mono', 'Coral'];
 for (const scheme of schemes) {
   const profile = mkdtempSync(join(tmpdir(), `screens-${scheme}-`));
   await history(profile, scheme);
   await capture(profile, scheme);
+  await progress(scheme);
   console.log(`captured ${scheme}`);
 }

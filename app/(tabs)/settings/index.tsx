@@ -10,6 +10,7 @@ import { MOBILE_ONLY_NOTE, type HealthStatus } from '@/health/types';
 import type { Units } from '@/lib/domain';
 import { restAlerts } from '@/platform/restAlerts';
 import type { AlertPermission } from '@/platform/types';
+import { DevTools, SecretTap } from '@/features/settings/DevTools';
 import { SchemePicker } from '@/features/settings/SchemePicker';
 import { restCue } from '@/platform/restCue';
 import { space, useTheme } from '@/theme';
@@ -23,6 +24,7 @@ export default function Settings() {
   const settings = useLive((r) => r.settings.get());
   const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
   const [alerts, setAlerts] = useState<AlertPermission | null>(null);
+  const [devTools, setDevTools] = useState(false);
 
   useEffect(() => {
     void health.getPermissionStatus().then(setHealthStatus);
@@ -108,7 +110,10 @@ export default function Settings() {
       <View style={styles.logo}>
         <Logo width={200} />
       </View>
-      <Text color="muted">Version {Constants.expoConfig?.version ?? '0.1.0'} · Everything stays on this device. No account, no tracking.</Text>
+      <SecretTap onUnlock={() => setDevTools(true)}>
+        <Text color="muted">Version {Constants.expoConfig?.version ?? '0.1.0'} · Everything stays on this device. No account, no tracking.</Text>
+      </SecretTap>
+      {devTools ? <DevTools /> : null}
     </Screen>
   );
 }

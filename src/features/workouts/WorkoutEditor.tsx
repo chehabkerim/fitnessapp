@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ActionSheet, Button, Sheet, Text } from '@/components';
 import { useLive, useRepos, type SetRow as SetRowData, type WorkoutDetail } from '@/db';
-import { prFlags } from '@/lib/prs';
+import { prFlags, seriesHistory, workingWeight } from '@/lib/prs';
 import { resolveRestSec } from '@/lib/rest';
 import { haptics } from '@/platform/haptics';
 import { restAlerts } from '@/platform/restAlerts';
@@ -32,7 +32,7 @@ export function WorkoutEditor({ detail, live }: { detail: WorkoutDetail; live: b
       new Map(
         detail.entries.map((e) => [
           e.we.id,
-          { last: r.workouts.lastSession(e.exercise.id, workoutId), bests: r.workouts.historyBests(e.exercise, detail.workout.startedAt, workoutId) },
+          { last: r.workouts.lastSession(e.exercise.id, workoutId), past: r.workouts.prPast(e.exercise.id, detail.workout.startedAt, workoutId) },
         ]),
       ),
     [exerciseIds, workoutId],
@@ -43,7 +43,7 @@ export function WorkoutEditor({ detail, live }: { detail: WorkoutDetail; live: b
     for (const e of detail.entries) {
       const ctx = context.get(e.we.id);
       if (!ctx) continue;
-      prFlags(e.sets, ctx.bests, e.exercise).forEach((_, id) => ids.add(id));
+      prFlags(e.sets, seriesHistory(ctx.past, e.exercise, workingWeight(e.sets, e.exercise)), e.exercise).forEach((_, id) => ids.add(id));
     }
     return ids;
   }, [detail, context]);

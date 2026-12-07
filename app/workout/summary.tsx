@@ -6,11 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Card, Divider, EmptyState, Screen, Sheet, Text } from '@/components';
 import { useLive, useRepos } from '@/db';
 import { EarnedBadgeRow } from '@/features/badges/EarnedBadgeRow';
-import { formatRecord, formatVolumeIn } from '@/features/workouts/format';
+import { formatPrevious, formatRecord, formatVolumeIn } from '@/features/workouts/format';
 import { formatClock, formatDayMonth } from '@/lib/format';
 import { BADGE_BY_ID } from '@/lib/badges';
-import { PR_LABELS } from '@/lib/prs';
-import { headlineRecord } from '@/lib/train';
+import { prLabel } from '@/lib/prs';
 import { unitLabel } from '@/lib/units';
 import { fonts, radius, space, useTheme } from '@/theme';
 
@@ -37,13 +36,8 @@ export default function Summary() {
     );
   }
   const w = summary.workout;
-  // One row per exercise: its headline record, with any others named underneath.
-  const records = summary.records.map((x) => {
-    const metric = headlineRecord(x.records.map((r) => r.metric))!;
-    const record = x.records.find((r) => r.metric === metric)!;
-    const also = x.records.filter((r) => r !== record).map((r) => PR_LABELS[r.metric].replace(/^\w/, (ch) => ch.toLowerCase()));
-    return { exercise: x.exercise, record, also };
-  });
+  // One row per exercise that set a PR: what it set, and what it beat.
+  const records = summary.records;
 
   const footer = (
     <View style={[styles.footer, { backgroundColor: c.bg, paddingBottom: insets.bottom + space.md }]}>
@@ -87,15 +81,14 @@ export default function Summary() {
               {records.length} new record{records.length === 1 ? '' : 's'}
             </Text>
           </View>
-          {records.map(({ exercise, record, also }) => (
-            <View key={`${exercise.id}-${record.metric}`}>
+          {records.map(({ exercise, record }, i) => (
+            <View key={`${exercise.id}-${i}`}>
               <Divider />
-              <View style={styles.recordRow} accessible accessibilityLabel={`${exercise.name}, ${PR_LABELS[record.metric]}: ${formatRecord(record, exercise, units)}, was ${formatRecord({ ...record, value: record.previous }, exercise, units)}`}>
+              <View style={styles.recordRow} accessible accessibilityLabel={`${exercise.name}, ${prLabel(record, exercise)}: ${formatRecord(record, exercise, units)}, was ${formatPrevious(record, exercise, units)}`}>
                 <View style={styles.flex}>
                   <Text variant="subheading">{exercise.name}</Text>
                   <Text variant="caption" color="muted">
-                    {PR_LABELS[record.metric]}
-                    {also.length ? ` · also ${also.join(', ')}` : ''}
+                    {prLabel(record, exercise)}
                   </Text>
                 </View>
                 <View style={styles.recordValue}>
@@ -103,7 +96,7 @@ export default function Summary() {
                     {formatRecord(record, exercise, units)}
                   </Text>
                   <Text variant="caption" color="muted" numeric>
-                    was {formatRecord({ ...record, value: record.previous }, exercise, units).split(' ')[0]}
+                    was {formatPrevious(record, exercise, units)}
                   </Text>
                 </View>
               </View>

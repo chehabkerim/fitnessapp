@@ -127,7 +127,7 @@ describe('Plus Ultra (records)', () => {
   it('the first session is the baseline; beating it is one record per exercise per workout', () => {
     const ws = [
       workout(1, '2026-01-05', [entry(1, [set(20, 10)]), entry(2, [set(30, 8)])]),
-      workout(2, '2026-01-07', [entry(1, [set(25, 10)]), entry(2, [set(30, 8)])]), // heaviest + e1rm + volume on ex 1: one record
+      workout(2, '2026-01-07', [entry(1, [set(25, 10)]), entry(2, [set(30, 8)])]), // a heavier set on ex 1: one record
     ];
     const s = replayBadgeStats(ws, [], '2026-01-07');
     expect(s.records).toBe(1);
@@ -158,8 +158,13 @@ describe('Plus Ultra (records)', () => {
   });
 
   it('counts records against the history before each workout, in start order', () => {
+    const ws = [simple(2, '2026-01-07'), workout(1, '2026-01-05', [entry(1, [set(15, 10)])])];
+    expect(replayBadgeStats(ws, [], '2026-01-07').records).toBe(1); // replayed as 15 kg, then 20 kg
+  });
+
+  it('a jump of more than 40% is a new setup: a baseline, not a record', () => {
     const ws = [simple(2, '2026-01-07'), workout(1, '2026-01-05', [entry(1, [set(10, 10)])])];
-    expect(replayBadgeStats(ws, [], '2026-01-07').records).toBe(1); // replayed as 10 kg, then 20 kg
+    expect(replayBadgeStats(ws, [], '2026-01-07').records).toBe(0); // 10 kg → 20 kg
   });
 });
 

@@ -1,5 +1,4 @@
 import { daysBetween, weekStart } from './dates';
-import type { PrMetric } from './prs';
 
 export interface TemplateRef {
   id: number;
@@ -62,11 +61,4 @@ export function weekTotals(rows: { date: string; volume: number; setsCompleted: 
   return rows
     .filter((r) => r.date >= start && r.date <= today)
     .reduce((t, r) => ({ workouts: t.workouts + 1, volume: t.volume + r.volume, sets: t.sets + r.setsCompleted }), { workouts: 0, volume: 0, sets: 0 });
-}
-
-const HEADLINE_ORDER: PrMetric[] = ['heaviest', 'e1rm', 'volume', 'reps', 'duration'];
-
-/** The record to headline on the PLUS ULTRA banner when a set breaks several at once. */
-export function headlineRecord(metrics: PrMetric[]): PrMetric | undefined {
-  return HEADLINE_ORDER.find((m) => metrics.includes(m));
 }

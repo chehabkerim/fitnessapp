@@ -3,10 +3,11 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, max, ne, sql } from
 import { toLocalDate } from '../../lib/dates';
 import type { SetValues } from '../../lib/domain';
 import { prefillAt, prefillForNewSet } from '../../lib/previous';
-import { bestsOf, detectPRs, type Bests, type PrRecord } from '../../lib/prs';
-import { workoutVolume } from '../../lib/volume';
+import { replayPRs, seriesHistory, sessionRecord, workingWeight, type PrResult } from '../../lib/prs';
+import { isWorkingSet, workoutVolume } from '../../lib/volume';
 import { exercises, sets, templateExercises, templates, workoutExercises, workouts, type ExerciseRow, type SetRow, type WorkoutExerciseRow, type WorkoutRow } from '../schema';
 import type { RepoCtx } from './context';
+import { loadHistory } from './history';
 
 export interface WorkoutEntry {
   we: WorkoutExerciseRow;
@@ -25,6 +26,8 @@ export interface HistoryRow {
   volume: number;
   exerciseNames: string[];
   setsCompleted: number;
+  /** Exercises that set a PR in this workout (the detectPR rule, replayed over all history). */
+  prs: number;
 }
 
 export interface Session {
@@ -40,7 +43,8 @@ export interface WorkoutSummary {
   volume: number;
   setsCompleted: number;
   exerciseCount: number;
-  records: { exercise: ExerciseRow; records: PrRecord[] }[];
+  /** One record per exercise that set a PR in this workout. */
+  records: { exercise: ExerciseRow; record: PrResult }[];
 }
 
 export type StartOptions = { kind: 'empty' } | { kind: 'template'; templateId: number } | { kind: 'repeat'; workoutId: number };
@@ -81,23 +85,35 @@ export function workoutRepo({ db, changed }: RepoCtx) {
     return db.select().from(sets).where(and(eq(sets.workoutExerciseId, last.weId), isNotNull(sets.completedAt))).orderBy(asc(sets.position), asc(sets.id)).all();
   };
 
-  /** Bests from finished workouts that started before `beforeStartedAt` (excluding one workout). */
-  const historyBests = (exercise: ExerciseRow, beforeStartedAt: number, excludeWorkoutId?: number): Bests => {
+  /**
+   * Earlier finished sessions of an exercise, oldest first: its completed sets in each workout that started
+   * before `beforeStartedAt` (excluding one workout). Feed to `seriesHistory` for PR checks.
+   */
+  const prPast = (exerciseId: number, beforeStartedAt: number, excludeWorkoutId?: number): SetRow[][] => {
     const rows = db
-      .select({ s: sets })
+      .select({ s: sets, workoutId: workouts.id })
       .from(sets)
       .innerJoin(workoutExercises, eq(workoutExercises.id, sets.workoutExerciseId))
       .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
       .where(
         and(
-          eq(workoutExercises.exerciseId, exercise.id),
+          eq(workoutExercises.exerciseId, exerciseId),
           isNotNull(workouts.endedAt),
+          isNotNull(sets.completedAt),
           lt(workouts.startedAt, beforeStartedAt),
           excludeWorkoutId != null ? ne(workouts.id, excludeWorkoutId) : undefined,
         ),
       )
+      .orderBy(asc(workouts.startedAt), asc(workouts.id), asc(workoutExercises.position), asc(sets.position), asc(sets.id))
       .all();
-    return bestsOf(rows.map((r) => r.s), exercise);
+    const sessions: SetRow[][] = [];
+    let current: number | null = null;
+    for (const row of rows) {
+      if (row.workoutId !== current) sessions.push([]);
+      current = row.workoutId;
+      sessions[sessions.length - 1]!.push(row.s);
+    }
+    return sessions;
   };
 
   const nextPosition = (workoutId: number) =>
@@ -137,7 +153,7 @@ export function workoutRepo({ db, changed }: RepoCtx) {
       return workout ? { workout, entries: entriesOf(id) } : undefined;
     },
     lastSession,
-    historyBests,
+    prPast,
 
     start(opts: StartOptions, now = Date.now()): number {
       const active = db.select({ id: workouts.id }).from(workouts).where(isNull(workouts.endedAt)).get();
@@ -166,10 +182,13 @@ export function workoutRepo({ db, changed }: RepoCtx) {
             const last = lastSession(it.exerciseId, workoutId);
             insertSets(we!.id, Array.from({ length: count }, (_, i) => prefillAt(last, i)));
           });
-          if (planned > 0) db.update(workouts).set({ plannedSets: planned }).where(eq(workouts.id, workoutId)).run();
+          // Planned exercises are kept for completion % on Progress (finishing drops skipped exercises).
+          db.update(workouts).set({ plannedSets: planned > 0 ? planned : null, plannedExercises: items.length || null }).where(eq(workouts.id, workoutId)).run();
           db.update(templates).set({ lastUsedAt: now }).where(eq(templates.id, templateId)).run();
         } else if (opts.kind === 'repeat') {
-          entriesOf(opts.workoutId).forEach((e, position) => {
+          const repeated = entriesOf(opts.workoutId);
+          if (repeated.length) db.update(workouts).set({ plannedExercises: repeated.length }).where(eq(workouts.id, workoutId)).run();
+          repeated.forEach((e, position) => {
             const [we] = db.insert(workoutExercises).values({ workoutId, exerciseId: e.exercise.id, position, restSec: e.we.restSec }).returning({ id: workoutExercises.id }).all();
             insertSets(we!.id, e.sets.map((s) => ({ weightKg: s.weightKg, reps: s.reps, durationSec: s.durationSec, isWarmup: s.isWarmup })));
           });
@@ -285,21 +304,36 @@ export function workoutRepo({ db, changed }: RepoCtx) {
 
     finishedCount: () => db.select({ n: sql<number>`count(*)` }).from(workouts).where(isNotNull(workouts.endedAt)).get()?.n ?? 0,
 
+    /** Finished workouts, newest first (one pass over the shared history; no per-workout queries). */
     history(): HistoryRow[] {
-      const rows = db.select().from(workouts).where(isNotNull(workouts.endedAt)).orderBy(desc(workouts.startedAt)).all();
-      return rows.map((w) => {
-        const entries = entriesOf(w.id);
-        return { workout: w, ...summarise(w, entries), exerciseNames: entries.map((e) => e.exercise.name) };
-      });
+      const rows = new Map(db.select().from(workouts).where(isNotNull(workouts.endedAt)).all().map((w) => [w.id, w]));
+      const hist = loadHistory(db);
+      const prs = replayPRs(hist);
+      return hist
+        .map((h) => {
+          const w = rows.get(h.id)!;
+          const entries = h.entries;
+          return {
+            workout: w,
+            durationMs: w.endedAt! - w.startedAt,
+            volume: workoutVolume(entries),
+            setsCompleted: entries.reduce((n, e) => n + e.sets.filter(isWorkingSet).length, 0),
+            exerciseNames: entries.map((e) => e.exercise.name),
+            prs: prs.get(h.id)?.prs.size ?? 0,
+          };
+        })
+        .reverse();
     },
 
     summary(id: number): WorkoutSummary | undefined {
       const workout = getWorkout(id);
       if (!workout) return undefined;
       const entries = entriesOf(id);
-      const records = entries
-        .map((e) => ({ exercise: e.exercise, records: detectPRs(e.sets, historyBests(e.exercise, workout.startedAt, id), e.exercise) }))
-        .filter((r) => r.records.length > 0);
+      const records = entries.flatMap((e) => {
+        const history = seriesHistory(prPast(e.exercise.id, workout.startedAt, id), e.exercise, workingWeight(e.sets, e.exercise));
+        const record = sessionRecord(e.sets, history, e.exercise);
+        return record ? [{ exercise: e.exercise, record }] : [];
+      });
       return { workout, ...summarise(workout, entries), exerciseCount: entries.length, records };
     },
 

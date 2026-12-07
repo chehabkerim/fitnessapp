@@ -13,7 +13,7 @@
 - Android health (Phase 5): react-native-health-connect v4, using its own config plugin. `expo-health-connect` is deprecated and was merged into it, so don't install it.
 - Wrap both behind one shared interface in /src/health (e.g. getSteps(date), getStepsRange(start, end), getActiveEnergy(date), requestPermissions(), getPermissionStatus()) so the rest of the app never touches platform-specific code
 - Local storage: Drizzle ORM over SQLite, behind a repository layer in /src/db. Native uses expo-sqlite; web uses sql.js with IndexedDB persistence (see "Web first → Storage").
-- Charts: Phase 1 uses thin line charts drawn with react-native-svg. victory-native (Skia) is revisited in Phase 4; on web, Skia loads CanvasKit, a 7.2 MB wasm file (2.9 MB gzipped).
+- Charts: react-native-svg, with d3-scale + d3-shape for scales and paths (Progress). The d3 family got mass patch releases on 2026-11-03, so d3-scale 4.0.2 / d3-shape 3.2.0 are pinned exactly and their d3 dependencies pinned through `overrides` in package.json; review before bumping. victory-native (Skia) stays out: on web, Skia loads CanvasKit, a 7.2 MB wasm file (2.9 MB gzipped).
 - Fonts: @expo-google-fonts/barlow-condensed and @expo-google-fonts/barlow
 - Barcode scanning: expo-camera (on web it uses its bundled barcode-detector polyfill, which needs HTTPS and camera permission)
 - Food data: Open Food Facts public API (search + barcode lookup), results cached locally
@@ -27,7 +27,7 @@
 4. Steps: synced automatically; daily goal; week/month history chart. If permission is denied or unavailable, show a clear state explaining how to enable it in Settings, with manual entry as a fallback.
 5. Workouts: a hand-authored exercise library (see "Exercise library"), log sets × reps × weight, templates, rest timer (with haptics and a local notification if backgrounded), personal records per exercise, estimated calories burned. Optionally write completed workouts to Apple Health / Health Connect (user toggle).
 6. Body: weight log with 7-day moving average trend; optional measurements.
-7. Progress: weekly/monthly charts for calories, steps, weight, workout volume.
+7. Progress: workout progress now (see "Progress"); calories, steps and weight join in Phase 4.
 8. Settings: goals, units, health permissions status, export/import JSON, reset data.
 
 ## Design direction
@@ -92,7 +92,7 @@ Appearance:
 - Definitions: `/src/lib/badges/definitions.ts` (id, name, description, category, icon, bar label, tier 1–4 = Bronze/Silver/Gold/Diamond, target, pure progress function). 26 badges:
   - Milestones (dumbbell; finished workouts): First Rep 1, Ten Down 10 (Bronze), Quarter Century 25, Half Hundred 50 (Silver), Centurion 100 (Gold), Iron Regular 250 (Diamond).
   - Consistency (flame; consecutive Monday-start weeks with 2+ finished workouts, the current week counts once it reaches 2; earned from the best run, progress shows the run you can still extend): Two-Week Run 2, Month Strong 4 (Bronze), Eight-Week Engine 8, Quarter Year 13 (Silver), Half-Year Hero 26 (Gold), Year of Iron 52 (Diamond).
-  - Plus Ultra (bolt; one record = an exercise in a workout that beats its history on heaviest weight, best e1RM, best set volume or most reps; warm-ups never count; an exercise's first session is its baseline): Plus Ultra 1 (Bronze), Beyond ×10 (Silver), Beyond ×50 (Gold), Clean Sweep (a record on every trained exercise of a workout, 3+ exercises; Gold).
+  - Plus Ultra (bolt; one record = an exercise in a workout with a set that beats its best by the PR rule (see "Personal records"); warm-ups never count; an exercise's first session is its baseline): Plus Ultra 1 (Bronze), Beyond ×10 (Silver), Beyond ×50 (Gold), Clean Sweep (a record on every trained exercise of a workout, 3+ exercises; Gold).
   - Volume (kettlebell; total kg by the volume rules, lb in imperial): 10 t (Bronze, "about two elephants"), 50 t (Silver, a battle tank), 100 t (Gold, a blue whale), 500 t (Gold, more than a loaded jumbo jet), 1,000 t (Diamond, ten blue whales).
   - Habits: Early Riser (sun; 5 workouts finished before 08:00 local), Night Shift (moon; 5 finished from 21:00), Comeback (return; a workout 14+ days after the previous one), No Set Left Behind (check; a template workout with every planned set completed; planned counts are stored at start in `workouts.planned_sets` / `workout_exercises.planned_sets` because finishing drops skipped sets), Full Rotation (loop; every current template within one Monday-start week, 2+ templates).
 - Evaluation: `replayBadgeStats` replays finished workouts in start order; `evaluateBadges` returns each badge's first earning workout (idempotent). The repository (`repos.badges`) stores them in `badges_earned` (badge_id unique, earned_at = that workout's end, workout_id nullable). Evaluated after every finish and after an import. The first launch of the feature (`app_state.badges_version` < 1) and every import award already-earned badges silently in one batch and set `app_state.badges_notice`, shown once as "You've already earned N badges" on Train. `badges_earned` is in the JSON export (version 2; version-1 exports import without it).
@@ -102,12 +102,30 @@ Appearance:
 ### Shape, motion, navigation
 - Radii: cards 20–22px, buttons 14–18px, rows 12px. Primary buttons are ≥ 64px tall (Complete set 68px). All tap targets are ≥ 48px.
 - Motion: 120–200ms, a slight spring when a set completes, and the PR banner slides in. Strong haptic on set complete and PR (native); `navigator.vibrate` on Android web.
-- Tabs: Train, History, Exercises, Settings (icon + uppercase label, active in accent). Today, Food and Progress stay behind flags in `src/config/features.ts` until their phases.
+- Tabs: Train, History, Progress, Exercises, Settings (icon + uppercase label, active in accent). Today and Food stay behind flags in `src/config/features.ts` until their phases.
 - The active workout is a focus mode, one exercise at a time:
   - Swipe, the progress dashes, or ← / → on desktop move between exercises.
   - After an exercise's last set, it advances when rest ends.
   - Touch devices log with the in-app keypad (no system keyboard). Desktop types into the value boxes: Enter completes the set, Escape closes sheets.
 - Respect safe areas and Dynamic Type / font scaling.
+
+## Personal records
+- One rule everywhere (the PLUS ULTRA banner, set-row tags, the summary, exercise detail, badges, History and Progress): `detectPR(set, history, exercise)` in `/src/lib/prs.ts`. A completed working set is a PR when it beats the previous best weight, or matches it with more reps. Reps-only exercises: most reps; holds: longest (holds fire the banner but don't count towards PR totals or badges).
+- Direction: `exercises.direction` is `higher` (default) or `lower` for assisted movements, where less assistance is better ("Least assistance").
+- Series: the working weight (first completed working set of a session) moving more than 40% from the previous session (`|next − prev| / prev > 0.4`) is a new setup. That session is the baseline of a new series; PR history, Progress start/best/gain all use the current series. An exercise's first session is always a baseline.
+- `replayPRs(history)` replays finished workouts incrementally (per exercise: one PR per workout). Badges, History and Progress count from it, so their numbers agree.
+
+## Progress
+- The tab shows: a header ("X sessions and Y PRs this year. Biggest jump: <lift>, up Z%."), four all-time tiles (Sessions, PRs, Completion, Lifts up 50%+ of N), lift progression (muscle-group tabs, lift pills, a working-weight line chart with the best point marked, a tap readout, the line broken at setup changes; Start / Best / Last logged / Gain below), strength gain by lift (bars sorted by gain), sessions and PRs per month (last 12 months), and a table of every lift (Last in accent ink when below best). Empty state: "Log your first workout to see progress here."
+- Calculations are pure in `/src/lib/progress` (with tests): working weight, start/best/last/gain per lift (direction-aware, current series), lifts need 4+ sessions, sessions = days with a completed exercise, completion = done / planned exercises, monthly rollups (sessions, completion, PRs, leg days). Muscle groups come from the primary muscle (`muscleGroupOf`).
+- Data: `repos.progress.summary(today)` builds from the shared history loader (`src/db/repos/history.ts`, 3 queries), also used by badges and `workouts.history()`. Live via `useLive`, so finishing a workout updates Progress at once.
+- Planned exercises: `workouts.planned_exercises` is set when a workout starts from a template or a repeat (finishing drops skipped exercises).
+- Charts (`src/features/progress/charts.tsx`): single series in the scheme accent, text in text tokens, 2px lines, columns ≤ 24px with a 4px rounded end, hairline grids, sized from their container (readable at 375px). Every value is also in the stats or the table, so tapping is never required.
+
+### Gym log import (one-time)
+- Hidden tool: tap the version line in Settings → About five times, then "Import gym log (JSON)". Input: `{ units, sessions: [{ date, day, note, exercises: [{ done, pr, raw, variants: [{ name, weight_kg, reps }] }] }] }`.
+- `planGymLog` (`/src/lib/progress/gymlog.ts`) plans; `importGymLog` (`src/db/repos/progress.ts`) writes in one transaction. Each session becomes a finished workout (local 18:00, no duration; `import_key` = `gym-log:<date>:<n>`, unique, so re-running skips what's there). Each variant is a set; variants without a weight are skipped; `done: false` keeps the sets as planned (not completed); `pr` and `done` are kept in `workout_exercises.logged_pr` / `logged_done` for history only (PRs are always detected). `raw` goes to the exercise notes, `note` to the workout notes, `day` to the name (unless it's a weekday).
+- Names map to canonical exercises (`/src/lib/progress/canonical.ts`, case-insensitive prefix with exclusions; seeded exercises are reused by slug). Unmatched names become their own exercise (slug `log:<name>`, `direction: lower` when the name says "assisted"). Badges are backfilled silently afterwards.
 
 ## Platform & compliance
 - iOS: HealthKit entitlement, NSHealthShareUsageDescription and NSHealthUpdateUsageDescription with clear human wording, configured through app.config.ts, not by hand-editing native folders.
@@ -130,8 +148,10 @@ Appearance:
 - `npm run build:web`: static export to `dist/` plus the generated service worker (`dist/sw.js`).
 - `npm run test:e2e`: Playwright against `dist/` (build first). Set `PW_CHROMIUM_PATH` to use a preinstalled Chromium.
 - `npm run db:generate`: new Drizzle migration after a schema change (both engines use it).
+- `npm run gymlog:check`: imports `gym-log-2026.json` from the repo root (when present) into a test database and prints the Progress numbers per lift; skipped without the file.
+- `node scripts/sample-gymlog.mjs [out.json]`: writes the synthetic sample gym log used by the e2e test and screenshots (`e2e/fixtures/gym-log-sample.json`).
 - `npm run build:preview`: the app as one self-contained page (`dist-preview/plus-ultra.html`) for the private claude.ai preview: scripts, fonts and sql.js inlined (WASM where allowed, asm.js fallback), no service worker.
-- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge screens, the main ones in the other schemes; needs `dist/` served on port 4173).
+- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge screens, the main ones and Progress in the other schemes; needs `dist/` served on port 4173).
 - `node scripts/make-icons.mjs`: icons and splash from `design/plus-ultra/`. `node scripts/gen-logo.mjs`: regenerates the logo paths.
 - Package installs in this environment: `EXPO_OFFLINE=1 npx expo install <pkg>` (the Expo version API is blocked here).
 
@@ -142,10 +162,10 @@ Appearance:
 - Web accessibility state uses RN's `aria-*` props (`aria-checked`, `aria-selected`); `accessibilityState` alone doesn't reach the DOM in react-native-web. Elements that must be skipped by Tab use `tabIndex={-1}`.
 
 ## Roadmap
-- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) the Ultraviolet unlock and custom colour. Today, Food and Progress are hidden behind feature flags.
+- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) the Ultraviolet unlock and custom colour. Today and Food are hidden behind feature flags. Progress (workouts) shipped ahead of Phase 4.
 - **Phase 2:** onboarding + calorie target + body weight.
 - **Phase 3:** food log (Open Food Facts search, barcode scanning, custom foods).
-- **Phase 4:** Today dashboard + progress charts.
+- **Phase 4:** Today dashboard + calories, steps and weight on Progress.
 - **Phase 5:** native iOS/Android builds + Apple Health / Health Connect steps and workout write-back.
 
 ## Exercise library

@@ -15,8 +15,8 @@ export default function History() {
   const { c } = useTheme();
   const { start, sheet } = useStartWorkout();
   const units = useLive((r) => r.settings.get().units);
-  // PR count per workout: records it broke against everything before it.
-  const rows = useLive((r) => r.workouts.history().map((h) => ({ ...h, prs: r.workouts.summary(h.workout.id)?.records.reduce((n, x) => n + x.records.length, 0) ?? 0 })));
+  // Each row carries its PR count (exercises that beat their best, replayed over all history).
+  const rows = useLive((r) => r.workouts.history());
   const today = toLocalDate();
   const weeks = groupByWeek(rows, (h) => h.workout.date);
 
@@ -56,9 +56,12 @@ export default function History() {
                           {unitLabel(units)}
                         </Text>
                       </Text>
-                      <Text style={[styles.metric, { color: c.ink }]} numeric>
-                        {formatDuration(h.durationMs)}
-                      </Text>
+                      {/* Imported sessions have no times, so no duration. */}
+                      {h.workout.importKey == null && (
+                        <Text style={[styles.metric, { color: c.ink }]} numeric>
+                          {formatDuration(h.durationMs)}
+                        </Text>
+                      )}
                       {h.prs > 0 && (
                         <Text style={[styles.pr, { color: c.accentText }]} numeric>
                           {h.prs} PR{h.prs === 1 ? '' : 's'}

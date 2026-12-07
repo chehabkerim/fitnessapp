@@ -6,6 +6,8 @@
     "@expo-google-fonts/barlow": "^0.4.1",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo/metro-runtime": "~57.0.16",
+    "d3-scale": "4.0.2",
+    "d3-shape": "3.2.0",
     "drizzle-orm": "0.45.3",
     "expo": "~57.0.24",
     "expo-constants": "~57.0.19",
@@ -33,6 +35,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
+    "@types/d3-scale": "^4.0.9",
+    "@types/d3-shape": "^3.2.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.2.2",
     "@types/sql.js": "^1.4.11",
@@ -57,7 +61,17 @@
     "db:generate": "drizzle-kit generate",
     "lint": "expo lint",
     "postinstall": "node scripts/copy-wasm.mjs",
-    "build:preview": "node scripts/build-preview.mjs"
+    "build:preview": "node scripts/build-preview.mjs",
+    "gymlog:check": "jest src/db/gymlog.real.test.ts"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "d3-array": "3.2.4",
+    "d3-time": "3.1.0",
+    "d3-format": "3.1.2",
+    "d3-interpolate": "3.0.1",
+    "d3-time-format": "4.1.0",
+    "d3-path": "3.1.0",
+    "d3-color": "3.1.0"
+  }
 }

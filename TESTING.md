@@ -68,6 +68,21 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Export → reset → import: your badges come back.
 - [ ] With VoiceOver or TalkBack, emblems read like "Ten Down badge, bronze, locked, 3 of 10 workouts". With Reduce Motion on, there's no shine.
 
+## Progress (workouts)
+
+- [ ] **Empty:** on a fresh install, the Progress tab (between History and Exercises) says "Log your first workout to see progress here."
+- [ ] **Import your gym log:** Settings → About, tap the version line five times. A Developer card appears. "Import gym log (JSON)" → pick `gym-log-2026.json`. It reports the sessions and sets imported, exercises added and names kept as their own exercises. Run it again: "Nothing new to import", nothing doubled in History.
+- [ ] **Header and tiles:** about 211 sessions and 106 PRs this year; the biggest jump named. Tiles: Sessions, PRs, Completion %, Lifts up 50%+ of N.
+- [ ] **Lift progression:** Preacher Curl starts at 24 and peaks at 66.3 kg (+176%); Lat Pulldown 52 → 81.3 kg. The best point is marked; tap or drag on the chart to read any session (weight × reps, date). Muscle-group tabs switch the lift pills.
+- [ ] **Setup changes:** a lift whose weight jumped more than 40% in one session (e.g. flat press 26 → 40 kg) shows a broken line and a note; its gain counts from the jump.
+- [ ] **Assisted lifts:** less assistance counts as progress (the gain is how much the assistance came down).
+- [ ] **Bars and table:** strength gain bars sorted by gain with the % at each bar end; sessions and PRs per month (tap a column); every lift in the table, with Last in the accent colour when it's below your best.
+- [ ] **Live:** finish a workout with a heavier set than ever. The PLUS ULTRA banner fires on the set, and Progress shows one more session and PR and the new best straight away.
+- [ ] **New PR rule everywhere:** a set is a PR only when it beats your best weight, or matches it with more reps. The first session of a lift (and the first after a 40% jump) never shows a PR. History rows count the same PRs.
+- [ ] Imported sessions show in History without a duration ("Imported" on the detail screen); planned-but-skipped exercises show their sets unticked.
+- [ ] Switch colour scheme: charts, pills and the underline follow the accent. Units → lb: all Progress weights convert.
+- [ ] Desktop: the gym log check prints the per-lift numbers: put `gym-log-2026.json` in the repo root and run `npm run gymlog:check`.
+
 ## Still required from earlier phases
 
 - [ ] Kill test: log a set, immediately swipe the app away in the app switcher, reopen: the set is there. Repeat while typing in a set with the keypad.

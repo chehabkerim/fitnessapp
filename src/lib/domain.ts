@@ -4,7 +4,7 @@ export const MUSCLES = [
   // accurate, highlightable regions used by the seeded library
   'upper_chest', 'chest', 'front_delts', 'side_delts', 'rear_delts', 'traps', 'upper_back', 'lats', 'biceps', 'triceps', 'forearms',
   // valid for custom exercises; drawn as body shape only for now
-  'abs', 'obliques', 'lower_back', 'glutes', 'quads', 'hamstrings', 'calves',
+  'abs', 'obliques', 'lower_back', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves',
 ] as const;
 export type Muscle = (typeof MUSCLES)[number];
 
@@ -18,6 +18,13 @@ export const LOAD_MODES = ['total', 'per_dumbbell'] as const;
 export type LoadMode = (typeof LOAD_MODES)[number];
 
 export type Units = 'metric' | 'imperial';
+/** Which way progress goes: heavier is better, or lighter (assisted machines: less assistance is better). */
+export const DIRECTIONS = ['higher', 'lower'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+/** Muscle groups for the Progress picker, derived from an exercise's first primary muscle. */
+export const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Triceps', 'Biceps', 'Legs', 'Core', 'Other'] as const;
+export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
 export type ThemePref = 'system' | 'light' | 'dark';
 /** Colour schemes (Settings → Appearance). Purple stays the action colour in every scheme. */
 export const COLOR_SCHEMES = ['neon', 'ultraviolet', 'volt', 'mono', 'coral'] as const;
@@ -26,8 +33,20 @@ export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 export const MUSCLE_LABELS: Record<Muscle, string> = {
   upper_chest: 'Upper chest', chest: 'Chest', front_delts: 'Front delts', side_delts: 'Side delts', rear_delts: 'Rear delts',
   traps: 'Traps', upper_back: 'Upper back', lats: 'Lats', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms',
-  abs: 'Abs', obliques: 'Obliques', lower_back: 'Lower back', glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves',
+  abs: 'Abs', obliques: 'Obliques', lower_back: 'Lower back', glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', adductors: 'Adductors', calves: 'Calves',
 };
+
+const MUSCLE_GROUP: Record<Muscle, MuscleGroup> = {
+  upper_chest: 'Chest', chest: 'Chest',
+  front_delts: 'Shoulders', side_delts: 'Shoulders', rear_delts: 'Shoulders',
+  traps: 'Back', upper_back: 'Back', lats: 'Back', lower_back: 'Back',
+  triceps: 'Triceps', biceps: 'Biceps', forearms: 'Biceps',
+  abs: 'Core', obliques: 'Core',
+  glutes: 'Legs', quads: 'Legs', hamstrings: 'Legs', adductors: 'Legs', calves: 'Legs',
+};
+
+/** An exercise's muscle group: from its first primary muscle (none: Other). */
+export const muscleGroupOf = (primaryMuscles: readonly Muscle[]): MuscleGroup => (primaryMuscles[0] ? MUSCLE_GROUP[primaryMuscles[0]] : 'Other');
 
 export const EQUIPMENT_LABELS: Record<Equipment, string> = {
   dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', ez_bar: 'EZ bar', bodyweight: 'Bodyweight', barbell: 'Barbell', kettlebell: 'Kettlebell', other: 'Other',

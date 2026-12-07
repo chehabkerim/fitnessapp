@@ -104,9 +104,9 @@ describe('workout logging', () => {
     r.workouts.finish(second, { discardIncomplete: true }, T0 + 2 * 86_400_000 + 30 * MIN);
 
     const summary = r.workouts.summary(second)!;
-    const inclineRecords = summary.records.find((x) => x.exercise.id === incline.id)!;
-    expect(inclineRecords.records.map((x) => x.metric)).toEqual(expect.arrayContaining(['heaviest', 'e1rm']));
-    expect(inclineRecords.records.find((x) => x.metric === 'heaviest')).toMatchObject({ value: 25, previous: 22.5 });
+    const inclineRecord = summary.records.find((x) => x.exercise.id === incline.id)!;
+    expect(inclineRecord.record).toEqual({ kind: 'weight', value: 25, previous: 22.5, weightKg: 25 });
+    expect(r.workouts.history().map((h) => h.prs)).toEqual([1, 0]);
     // incomplete sets were discarded and empty exercises dropped
     expect(r.workouts.detail(second)!.entries.map((e) => e.sets.length)).toEqual([2]);
   });
@@ -304,5 +304,78 @@ describe('badges', () => {
     r.data.importTables(validateExport({ format: 'plus-ultra', version: 1, exportedAt: 'now', tables, photos: {} }));
     expect(r.badges.overview().earned.get('first_rep')?.workoutId).toBe(id);
     expect(r.appState.get().badgesNotice).toBe(1);
+  });
+});
+
+describe('gym log import and progress', () => {
+  const session = (date: string, preacher: number, lat: number, extra: Record<string, unknown> = {}) => ({
+    date,
+    day: 'Arms',
+    note: null,
+    exercises: [
+      { done: true, pr: false, raw: `Preacher curl ${preacher}`, variants: [{ name: 'Preacher curl', weight_kg: preacher, reps: 10 }, { name: 'Preacher curl', weight_kg: preacher, reps: 8 }] },
+      { done: true, pr: true, raw: `Lat pulldown ${lat}`, variants: [{ name: 'Lat pulldown', weight_kg: lat, reps: 10 }] },
+      { done: false, pr: false, raw: 'Machine fly', variants: [{ name: 'Fly', weight_kg: 40, reps: 12 }] },
+      { done: true, pr: false, raw: 'Assisted pull-up', variants: [{ name: 'Assisted pull-up', weight_kg: 30, reps: 8 }] },
+    ],
+    ...extra,
+  });
+  const LOG = {
+    units: 'kg',
+    sessions: [session('2026-01-05', 24, 52), session('2026-01-08', 26, 55), session('2026-01-12', 28, 57.5), session('2026-01-15', 30, 60)],
+  };
+
+  it('imports sessions as finished workouts on the existing exercises, once', async () => {
+    const { r } = await setup();
+    const preacher = r.exercises.bySlug('preacher_curl')!;
+    const first = r.progress.importGymLog(LOG, T0);
+    expect(first).toMatchObject({ added: 4, skipped: 0, sets: 20, exercisesCreated: 2, unmapped: ['assisted pull-up'] });
+
+    const history = r.workouts.history();
+    expect(history).toHaveLength(4);
+    expect(history.at(-1)!.workout).toMatchObject({ date: '2026-01-05', name: 'Arms', importKey: 'gym-log:2026-01-05:0', plannedExercises: 4 });
+    const detail = r.workouts.detail(history.at(-1)!.workout.id)!;
+    expect(detail.entries.map((e) => e.exercise.slug)).toEqual(['preacher_curl', 'lat_pulldown', 'machine_fly', 'log:assisted pull-up']);
+    expect(detail.entries[0]!.exercise.id).toBe(preacher.id);
+    expect(detail.entries[1]!.we).toMatchObject({ loggedPr: true, loggedDone: true, notes: 'Lat pulldown 52' });
+    // done: false → planned sets, not completed
+    expect(detail.entries[2]!.sets.map((s) => s.completedAt)).toEqual([null]);
+    expect(r.exercises.bySlug('log:assisted pull-up')).toMatchObject({ direction: 'lower', isCustom: true });
+
+    // Idempotent: a second run adds nothing; a longer file adds only the new sessions.
+    expect(r.progress.importGymLog(LOG, T0)).toMatchObject({ added: 0, skipped: 4, exercisesCreated: 0 });
+    expect(r.progress.importGymLog({ ...LOG, sessions: [...LOG.sessions, session('2026-01-19', 32, 62.5)] }, T0)).toMatchObject({ added: 1, skipped: 4 });
+    expect(r.workouts.history()).toHaveLength(5);
+  });
+
+  it('feeds Progress and badges, and a newly logged workout updates Progress', async () => {
+    const { r, backAndChest } = await setup();
+    r.progress.importGymLog(LOG, T0);
+    let p = r.progress.summary('2026-09-20');
+    expect(p).toMatchObject({ sessions: 4, prs: 6, completion: 0.75 }); // preacher and lat: 3 each after the baseline
+    const preacher = p.lifts.find((l) => l.exercise.name === 'Preacher Curl')!;
+    expect([preacher.start.weightKg, preacher.best.weightKg, preacher.sessions]).toEqual([24, 30, 4]);
+    const assisted = p.lifts.find((l) => l.exercise.name === 'Assisted pull-up');
+    expect(assisted?.gain).toBe(0); // same assistance every time
+    expect(r.badges.overview(T0).earned.has('first_rep')).toBe(true);
+    expect(r.appState.get().badgesNotice).toBeGreaterThan(0);
+
+    // Log a heavier lat pulldown in the app: one more session, one more PR, a new best.
+    const id = r.workouts.start({ kind: 'template', templateId: backAndChest.template.id }, T0);
+    expect(r.workouts.detail(id)!.workout.plannedExercises).toBe(5);
+    const lat = r.workouts.detail(id)!.entries.find((e) => e.exercise.slug === 'lat_pulldown')!;
+    r.workouts.updateSet(lat.sets[0]!.id, { weightKg: 65, reps: 10 });
+    r.workouts.setCompleted(lat.sets[0]!.id, true, T0);
+    r.workouts.finish(id, { discardIncomplete: true }, T0 + 30 * MIN);
+    p = r.progress.summary('2026-09-20');
+    expect(p).toMatchObject({ sessions: 5, prs: 7 });
+    expect(p.completion).toBeCloseTo(13 / 21); // 12 of 16 imported, 1 of 5 planned
+    expect(p.lifts.find((l) => l.exercise.name === 'Lat Pulldown')!.best.weightKg).toBe(65);
+  });
+
+  it('rejects a file that is not a gym log, writing nothing', async () => {
+    const { r } = await setup();
+    expect(() => r.progress.importGymLog({ format: 'plus-ultra' }, T0)).toThrow(/gym log/);
+    expect(r.workouts.history()).toHaveLength(0);
   });
 });
