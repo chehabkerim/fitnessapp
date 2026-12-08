@@ -2,12 +2,13 @@ import { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActionSheet, Button, Card, Screen, SectionTitle, Text } from '@/components';
-import { EXPORT_FORMAT, EXPORT_VERSION, flushNow, useLive, useRepos, validateExport, type ExportFile } from '@/db';
+import { flushNow, useLive, useRepos, validateExport, type ExportFile } from '@/db';
 import { toLocalDate } from '@/lib/dates';
 import { formatLongDate } from '@/lib/format';
 import { files } from '@/platform/files';
 import { install } from '@/platform/install';
 import { photos } from '@/platform/photos';
+import { buildExportFile, restoreExportFile } from '@/features/backup/exportFile';
 import { space } from '@/theme';
 
 export default function DataSettings() {
@@ -22,9 +23,7 @@ export default function DataSettings() {
   const doExport = async () => {
     setBusy(true);
     try {
-      const tables = repos.data.exportTables();
-      const ids = (tables.exercises as { photo_id?: string; photoId?: string }[]).map((e) => e.photoId ?? e.photo_id).filter((x): x is string => !!x);
-      const file: ExportFile = { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: new Date().toISOString(), tables, photos: await photos.exportAll(ids) };
+      const file = await buildExportFile(repos);
       await files.saveJson(`plus-ultra-${toLocalDate()}.json`, file);
       repos.appState.update({ lastExportAt: Date.now() });
       setStatus({ tone: 'ok', text: 'Backup saved.' });
@@ -49,10 +48,7 @@ export default function DataSettings() {
   const doImport = async (file: ExportFile) => {
     setBusy(true);
     try {
-      await photos.clear();
-      await photos.importAll(file.photos);
-      repos.data.importTables(file);
-      await flushNow();
+      await restoreExportFile(repos, file);
       setStatus({ tone: 'ok', text: `Imported your backup from ${formatLongDate(file.exportedAt.slice(0, 10))}.` });
     } catch (e) {
       setStatus({ tone: 'error', text: `Import failed: ${e instanceof Error ? e.message : String(e)}` });

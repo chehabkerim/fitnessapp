@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DbGate, useLive } from '@/db';
+import { startAutoBackup } from '@/features/backup/service';
 import { applyShellColors, registerServiceWorker } from '@/platform/shell';
 import { layout, ThemeProvider, useTheme } from '@/theme';
 
@@ -47,6 +48,7 @@ export default function RootLayout() {
           <Shell>
             <DbGate>
               <ThemeSync />
+              <AutoBackup />
               <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="workout/active" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
@@ -85,3 +87,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   column: { flex: 1, width: '100%', maxWidth: layout.maxWidth, alignSelf: 'center' },
 });
+
+/** Backs up to Google Drive after changes, when signed in (see features/backup). */
+function AutoBackup() {
+  useEffect(() => startAutoBackup(), []);
+  return null;
+}

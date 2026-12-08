@@ -98,6 +98,19 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
 - [ ] **Backup:** Export → Reset → Import brings the food log back.
 
+## Google Drive backup (web)
+
+Your Google account must be a test user in Google Cloud (Google Auth Platform → Audience), and your site's address must be in the web client's Authorized JavaScript origins. Expect a "Google hasn't verified this app" screen: tap Continue.
+
+- [ ] **Sign in:** Settings → Google Drive backup → Sign in with Google. Google's window asks for the account and permission ("See, create and delete its own configuration data in your Google Drive"). Afterwards: "Signed in as …" and "Not backed up yet."
+- [ ] **Back up now:** "Backed up to Google Drive." and "Last backup just now."
+- [ ] **Automatic:** log a food or finish a workout, wait half a minute: "Last backup" updates (within an hour of signing in or tapping Back up now). Later on, the Train tab reminds you after a day with changes; one tap backs up.
+- [ ] **New device / other browser:** sign in with the same account → "Backup found" → Restore backup → your workouts, food log and photos appear.
+- [ ] **Restore** on the same device replaces the data with the backup (confirm first).
+- [ ] **Delete backup** removes it from Drive (Google Drive → Settings → Manage apps → Plus Ultra shows no hidden data); your data stays on the device.
+- [ ] **Sign out:** backups stop; data stays. Signing in again offers the backup if there is one.
+- [ ] **Offline:** Back up now says "No connection…"; nothing is lost.
+
 ## Still required from earlier phases
 
 - [ ] Kill test: log a set, immediately swipe the app away in the app switcher, reopen: the set is there. Repeat while typing in a set with the keypad.

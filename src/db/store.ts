@@ -58,6 +58,11 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+/** Called after every write (and when the database opens). Returns an unsubscribe function. */
+export const onDataChange = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
 const subscribeEngine = (l: () => void) => {
   engineListeners.add(l);
   return () => engineListeners.delete(l);

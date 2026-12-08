@@ -10,6 +10,7 @@ import { MOBILE_ONLY_NOTE, type HealthStatus } from '@/health/types';
 import type { Units } from '@/lib/domain';
 import { restAlerts } from '@/platform/restAlerts';
 import type { AlertPermission } from '@/platform/types';
+import { BackupCard } from '@/features/backup/BackupCard';
 import { DevTools, SecretTap } from '@/features/settings/DevTools';
 import { SchemePicker } from '@/features/settings/SchemePicker';
 import { restCue } from '@/platform/restCue';
@@ -98,6 +99,9 @@ export default function Settings() {
           {healthStatus?.available === false ? MOBILE_ONLY_NOTE : 'Connected to your health data.'} Health data never leaves your device.
         </Text>
       </Card>
+
+      <SectionTitle>Google Drive backup</SectionTitle>
+      <BackupCard />
 
       <SectionTitle>Your data</SectionTitle>
       <Card padded={false}>

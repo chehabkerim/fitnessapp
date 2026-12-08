@@ -50,3 +50,23 @@ export interface InstallApi {
   prompt(): Promise<boolean>;
   subscribe(cb: () => void): () => void;
 }
+
+export interface GoogleToken {
+  accessToken: string;
+  /** Epoch ms, with a safety margin. */
+  expiresAt: number;
+}
+
+export interface GoogleAuthApi {
+  /** false where Google sign-in isn't built yet (native until Phase 5). */
+  available: boolean;
+  preload(): Promise<void>;
+  /** The current token if it's still valid (no popup). */
+  validToken(): GoogleToken | null;
+  /** Asks Google for a token. Call from a tap: it may open Google's popup. */
+  requestToken(o: { hint?: string; chooseAccount?: boolean }): Promise<GoogleToken>;
+  /** Drops the token (e.g. after a 401). */
+  forgetToken(): void;
+  /** Revokes the token. The backup in Drive stays. */
+  signOut(): Promise<void>;
+}

@@ -15,6 +15,7 @@ import { lastDoneLabel, orderByUpNext, weekTotals } from '@/lib/train';
 import { unitLabel } from '@/lib/units';
 import { install } from '@/platform/install';
 import { BadgesNoticeCard, NextBadgeCard } from '@/features/badges/TrainBadgeCards';
+import { BackupReminder } from '@/features/backup/BackupCard';
 import { fonts, radius, space, useTheme } from '@/theme';
 
 /** Primary muscles across a template (secondary = the rest of its secondaries). */
@@ -163,6 +164,7 @@ export default function Train() {
           </Text>
         </Card>
       </View>
+      <BackupReminder />
       <NextBadgeCard />
       {sheet}
     </Screen>
