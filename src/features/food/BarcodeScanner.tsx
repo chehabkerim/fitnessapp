@@ -72,6 +72,11 @@ export function BarcodeScanner({ onCode, paused }: { onCode: (code: string) => v
   return (
     <View style={styles.wrap}>
       {camera}
+      {permission?.granted && available && !mountError ? (
+        <Text variant="caption" color="muted">
+          Hold the barcode flat, about 15 cm away, in good light, with the stripes across the frame. Too close and the camera can’t focus.
+        </Text>
+      ) : null}
       <Text variant="overline" color="muted" style={styles.or}>
         Or type it
       </Text>

@@ -5,6 +5,7 @@ import {
   formatGrams,
   formatKcal,
   macroSplit,
+  expandUpcE,
   normaliseBarcode,
   nutrientsFor,
   parseServingSize,
@@ -92,6 +93,15 @@ describe('serving sizes and barcodes', () => {
     expect(normaliseBarcode(' 4006381-333931 ')).toBe('4006381333931');
     expect(normaliseBarcode('12ab')).toBeNull();
   });
+
+  it('expands UPC-E to UPC-A', () => {
+    expect(expandUpcE('01234565')).toBe('012345000065'); // last digit 5–9
+    expect(expandUpcE('04252614')).toBe('042100005264'); // last digit 0–2
+    expect(expandUpcE('01234531')).toBe('012300000451'); // last digit 3
+    expect(expandUpcE('01234541')).toBe('012340000051'); // last digit 4
+    expect(expandUpcE('51234565')).toBeNull(); // not number system 0/1
+    expect(expandUpcE('1234567')).toBeNull();
+  });
 });
 
 describe('Open Food Facts products', () => {
@@ -131,7 +141,16 @@ describe('Open Food Facts products', () => {
     expect(f).toMatchObject({ basis: 'serving', servingSize: 60, kcal: 220, protein: 20 });
   });
 
-  it('skips products without a name or energy', () => {
+  it('finds a name in the product language, English, any language, or falls back to the brand or barcode', () => {
+    const n = { 'energy-kcal_100g': 100 };
+    expect(foodFromOff({ product_name: '', lc: 'fr', product_name_fr: 'Yaourt nature', product_name_en: 'Plain yoghurt', nutriments: n })!.name).toBe('Yaourt nature');
+    expect(foodFromOff({ product_name: '', product_name_en: 'Plain yoghurt', nutriments: n })!.name).toBe('Plain yoghurt');
+    expect(foodFromOff({ product_name_de: 'Naturjoghurt', nutriments: n })!.name).toBe('Naturjoghurt');
+    expect(foodFromOff({ brands: 'Dairy Co', nutriments: n })!.name).toBe('Dairy Co product');
+    expect(foodFromOff({ nutriments: n }, '5000000000017')!.name).toBe('Product 5000000000017');
+  });
+
+  it('skips products without energy or anything to call them', () => {
     expect(foodFromOff({ product_name: '', nutriments: { 'energy-kcal_100g': 100 } })).toBeNull();
     expect(foodFromOff({ product_name: 'Mystery', nutriments: {} })).toBeNull();
     expect(foodFromOff(null)).toBeNull();

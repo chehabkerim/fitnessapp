@@ -107,13 +107,44 @@ test('food log: search, scan, create, quick add, edit, delete, copy yesterday, p
 
 test('food search offline: saved foods still work and the error is clear', async () => {
   const ctx = await launch(newProfileDir());
-  await fakeOpenFoodFacts(ctx, { offline: true });
+  await fakeOpenFoodFacts(ctx);
+  const page = await openApp(ctx);
+  await page.getByRole('tab', { name: 'Food' }).click();
+  await page.getByRole('button', { name: 'Add food to Breakfast' }).click();
+  await ctx.setOffline(true);
+  await page.getByLabel('Search foods').fill('oats');
+  await page.getByLabel('Search foods').press('Enter');
+  await expect(page.getByText('No connection. Your saved foods still work offline.')).toBeVisible();
+  await ctx.close();
+});
+
+test('food search falls back to the legacy search when the search service fails', async () => {
+  const ctx = await launch(newProfileDir());
+  await fakeOpenFoodFacts(ctx);
+  // The search service is unreachable (e.g. blocked); the legacy search answers.
+  await ctx.route(/search\.openfoodfacts\.org/, (route) => route.abort('failed'));
   const page = await openApp(ctx);
   await page.getByRole('tab', { name: 'Food' }).click();
   await page.getByRole('button', { name: 'Add food to Breakfast' }).click();
   await page.getByLabel('Search foods').fill('oats');
   await page.getByLabel('Search foods').press('Enter');
-  await expect(page.getByText('No connection. Your saved foods still work offline.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Porridge oats, Mill/ })).toBeVisible();
+  await ctx.close();
+});
+
+test('a barcode Open Food Facts knows only by its local-language name still logs', async () => {
+  const ctx = await launch(newProfileDir());
+  await ctx.route(/openfoodfacts\.org/, (route) =>
+    route.fulfill({ json: { status: 1, product: { code: '4000000000016', product_name: '', lc: 'de', product_name_de: 'Naturjoghurt', nutriments: { 'energy-kcal_100g': 62 } } } }),
+  );
+  const page = await openApp(ctx);
+  await page.getByRole('tab', { name: 'Food' }).click();
+  await page.getByRole('button', { name: 'Add food to Breakfast' }).click();
+  await page.getByRole('button', { name: 'Scan barcode' }).click();
+  await page.getByLabel('Barcode number').fill('4000000000016');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.getByText('62 kcal per 100 g', { exact: true })).toBeVisible();
+  await expect(page.getByText('Naturjoghurt').first()).toBeVisible();
   await ctx.close();
 });
 

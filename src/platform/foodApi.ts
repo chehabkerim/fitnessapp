@@ -4,21 +4,31 @@ import { barcodeVariants, legacySearchUrl, parseProductResponse, parseSearchResp
 import type { FoodInput } from '../lib/nutrition';
 import { appHeaders } from './http';
 
-export type FoodApiErrorKind = 'offline' | 'timeout' | 'server';
+/** offline: the device has no connection; unreachable: online, but Open Food Facts couldn't be reached. */
+export type FoodApiErrorKind = 'offline' | 'unreachable' | 'timeout' | 'busy' | 'server';
+
+const MESSAGES: Record<FoodApiErrorKind, string> = {
+  offline: 'No connection. Your saved foods still work offline.',
+  unreachable: 'Couldn’t reach Open Food Facts. Try again, or add the food yourself.',
+  timeout: 'Open Food Facts is slow to answer right now. Try again in a moment.',
+  busy: 'Open Food Facts is limiting requests. Wait a minute and try again.',
+  server: 'Open Food Facts had a problem. Try again in a moment.',
+};
 
 export class FoodApiError extends Error {
   constructor(public kind: FoodApiErrorKind) {
-    super(kind === 'offline' ? 'No connection.' : kind === 'timeout' ? 'Open Food Facts took too long to answer.' : 'Open Food Facts had a problem.');
+    super(MESSAGES[kind]);
   }
 }
 
-const TIMEOUT_MS = 12_000;
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-async function getJson(url: string): Promise<{ status: number; body: unknown }> {
+async function getJson(url: string, timeoutMs: number): Promise<{ status: number; body: unknown }> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { headers: { Accept: 'application/json', ...appHeaders }, signal: controller.signal });
+    if (res.status === 429) throw new FoodApiError('busy');
     let body: unknown = null;
     try {
       body = await res.json();
@@ -26,21 +36,22 @@ async function getJson(url: string): Promise<{ status: number; body: unknown }> 
       // not JSON (an error page)
     }
     return { status: res.status, body };
-  } catch {
+  } catch (e) {
+    if (e instanceof FoodApiError) throw e;
     if (controller.signal.aborted) throw new FoodApiError('timeout');
-    // fetch rejects on network failure (offline, DNS, blocked): all read as "no connection".
-    throw new FoodApiError('offline');
+    // fetch rejects on network failure: no connection, DNS, or a blocked (CORS) response.
+    throw new FoodApiError(isOffline() ? 'offline' : 'unreachable');
   } finally {
     clearTimeout(timer);
   }
 }
 
 export const foodApi = {
-  /** Looks a barcode up, trying its EAN-13/UPC-A twin too. */
+  /** Looks a barcode up, trying its EAN-13 / UPC-A / UPC-E forms too. */
   async lookup(barcode: string): Promise<ProductLookup> {
     let last: ProductLookup = { status: 'not_found' };
     for (const code of barcodeVariants(barcode)) {
-      const { status, body } = await getJson(productUrl(code));
+      const { status, body } = await getJson(productUrl(code), 12_000);
       if (status >= 500) throw new FoodApiError('server');
       last = parseProductResponse(body, code);
       if (last.status !== 'not_found') return last;
@@ -48,18 +59,22 @@ export const foodApi = {
     return last;
   },
 
-  /** Full-text search by name or brand. Uses the search service, falling back to the legacy search. */
+  /**
+   * Full-text search by name or brand: the search service first, then the legacy search if that fails for
+   * any reason (network, blocked, error, unexpected answer). The legacy search can be slow, so it waits longer.
+   */
   async search(query: string): Promise<FoodInput[]> {
     const q = query.trim();
     if (!q) return [];
+    if (isOffline()) throw new FoodApiError('offline');
     try {
-      const { status, body } = await getJson(searchUrl(q));
+      const { status, body } = await getJson(searchUrl(q), 8_000);
       const parsed = status < 400 ? parseSearchResponse(body) : null;
       if (parsed) return parsed;
-    } catch (e) {
-      if (e instanceof FoodApiError && e.kind === 'offline') throw e;
+    } catch {
+      // fall through to the legacy search
     }
-    const { status, body } = await getJson(legacySearchUrl(q));
+    const { status, body } = await getJson(legacySearchUrl(q), 20_000);
     const parsed = status < 400 ? parseSearchResponse(body) : null;
     if (!parsed) throw new FoodApiError('server');
     return parsed;

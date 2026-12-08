@@ -37,7 +37,7 @@ export default function AddFood() {
       const results = await foodApi.search(q);
       setOnline({ state: 'done', query: q, results });
     } catch (e) {
-      const message = e instanceof FoodApiError && e.kind === 'offline' ? 'No connection. Your saved foods still work offline.' : 'Open Food Facts didn’t answer. Try again in a moment.';
+      const message = e instanceof FoodApiError ? e.message : 'Open Food Facts didn’t answer. Try again in a moment.';
       setOnline({ state: 'error', query: q, message });
     }
   };

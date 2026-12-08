@@ -16,7 +16,7 @@ type State =
   | { kind: 'looking'; code: string }
   | { kind: 'not_found'; code: string }
   | { kind: 'incomplete'; code: string; name: string | null }
-  | { kind: 'error'; code: string; offline: boolean };
+  | { kind: 'error'; code: string; offline: boolean; message: string };
 
 /** Scan a barcode: your saved foods first, then Open Food Facts; not found → create it with the barcode filled in. */
 export default function ScanFood() {
@@ -39,7 +39,7 @@ export default function ScanFood() {
       if (r.status === 'found') return openFood(repos.foods.saveFromOff(r.food));
       setState(r.status === 'incomplete' ? { kind: 'incomplete', code, name: r.name } : { kind: 'not_found', code });
     } catch (e) {
-      setState({ kind: 'error', code, offline: e instanceof FoodApiError && e.kind === 'offline' });
+      setState({ kind: 'error', code, offline: e instanceof FoodApiError && e.kind === 'offline', message: e instanceof FoodApiError ? e.message : 'Open Food Facts didn’t answer. Try again in a moment.' });
     }
   };
 
@@ -55,7 +55,7 @@ export default function ScanFood() {
           ) : state.kind === 'not_found' ? (
             <>
               <Text variant="subheading">Not in Open Food Facts</Text>
-              <Text color="muted">No product has barcode {state.code} yet. Create it from the label and it’s saved for next time.</Text>
+              <Text color="muted">No product has barcode {state.code} yet. If those digits don’t match the ones under the barcode, scan again; otherwise create it from the label and it’s saved for next time.</Text>
               <Button label="Create this food" onPress={() => create(state.code)} />
               {again}
             </>
@@ -69,7 +69,7 @@ export default function ScanFood() {
           ) : (
             <>
               <Text variant="subheading">{state.offline ? 'No connection' : 'Couldn’t look it up'}</Text>
-              <Text color="muted">{state.offline ? 'Barcodes you’ve scanned before work offline; new ones need a connection.' : 'Open Food Facts didn’t answer. Try again in a moment.'}</Text>
+              <Text color="muted">{state.offline ? 'Barcodes you’ve scanned before work offline; new ones need a connection.' : state.message}</Text>
               <Button label="Try again" onPress={() => void lookup(state.code)} />
               <Button label="Create it yourself" kind="secondary" onPress={() => create(state.code)} />
             </>

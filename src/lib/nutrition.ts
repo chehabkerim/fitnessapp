@@ -127,7 +127,23 @@ export function foodFromOff(product: unknown, barcode?: string): FoodInput | nul
   if (typeof product !== 'object' || product == null) return null;
   const p = product as Record<string, unknown>;
   const n = (typeof p.nutriments === 'object' && p.nutriments != null ? p.nutriments : {}) as Record<string, unknown>;
-  const name = str(p.product_name) ?? str(p.product_name_en) ?? str(p.generic_name);
+  // Names: the main one, then the product's own language, English, any other language, then a stand-in
+  // (a product with nutrition is still loggable; you can rename it under Edit food).
+  const lc = str(p.lc) ?? str(p.lang);
+  const anyLang = Object.keys(p)
+    .filter((k) => /^product_name_[a-z]{2}$/.test(k))
+    .map((k) => str(p[k]))
+    .find(Boolean);
+  const brandName = str(p.brands)?.split(',')[0]?.trim() ?? null;
+  const code = str(p.code) ?? barcode ?? null;
+  const name =
+    str(p.product_name) ??
+    (lc ? str(p[`product_name_${lc}`]) : null) ??
+    str(p.product_name_en) ??
+    anyLang ??
+    str(p.abbreviated_product_name) ??
+    str(p.generic_name) ??
+    (brandName ? `${brandName} product` : code ? `Product ${code}` : null);
   if (!name) return null;
 
   const energy = (suffix: string) => num(n[`energy-kcal${suffix}`]) ?? (num(n[`energy-kj${suffix}`]) ?? num(n[`energy${suffix}`])) ?? null;
@@ -149,10 +165,10 @@ export function foodFromOff(product: unknown, barcode?: string): FoodInput | nul
   const measure: MeasureUnit = qtyUnit === 'ml' || (!qtyUnit && parsed?.measure === 'ml') ? 'ml' : 'g';
   const servingSize = servingQty && servingQty > 0 ? servingQty : (parsed?.size ?? null);
   // Per-serving values are only usable when a serving is defined (it always is when OFF gives *_serving values).
-  const brand = str(p.brands)?.split(',')[0]?.trim() ?? null;
+  const brand = brandName;
 
   return {
-    barcode: str(p.code) ?? barcode ?? null,
+    barcode: code,
     name,
     brand,
     basis: per100 ? 'per100' : 'serving',
@@ -164,6 +180,24 @@ export function foodFromOff(product: unknown, barcode?: string): FoodInput | nul
     carbs: num(n[`carbohydrates${suffix}`]),
     fat: num(n[`fat${suffix}`]),
   };
+}
+
+/**
+ * Expands an 8-digit UPC-E code (number system 0 or 1) to its 12-digit UPC-A form, which is how Open Food Facts
+ * stores those products. Returns null for anything that isn't UPC-E shaped.
+ */
+export function expandUpcE(code: string): string | null {
+  if (!/^[01]\d{7}$/.test(code)) return null;
+  const [ns, d1, d2, d3, d4, d5, d6, check] = code.split('') as [string, string, string, string, string, string, string, string];
+  const body =
+    d6 === '0' || d6 === '1' || d6 === '2'
+      ? `${d1}${d2}${d6}0000${d3}${d4}${d5}`
+      : d6 === '3'
+        ? `${d1}${d2}${d3}00000${d4}${d5}`
+        : d6 === '4'
+          ? `${d1}${d2}${d3}${d4}00000${d5}`
+          : `${d1}${d2}${d3}${d4}${d5}0000${d6}`;
+  return `${ns}${body}${check}`;
 }
 
 /** Normalises a barcode: digits only; 12-digit UPC-A gets the leading 0 it has as EAN-13. */

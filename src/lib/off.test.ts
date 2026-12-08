@@ -4,6 +4,7 @@ import { barcodeVariants, legacySearchUrl, parseProductResponse, parseSearchResp
 describe('Open Food Facts requests', () => {
   it('builds product and search URLs with limited fields', () => {
     expect(productUrl('3017624010701')).toMatch(/^https:\/\/world\.openfoodfacts\.org\/api\/v2\/product\/3017624010701\.json\?fields=code,product_name,/);
+    expect(productUrl('1')).toContain('product_name_fr');
     expect(searchUrl('greek yoghurt')).toContain('search.openfoodfacts.org/search?q=greek%20yoghurt&page_size=25&fields=');
     expect(legacySearchUrl('oats & honey')).toContain('/cgi/search.pl?search_terms=oats%20%26%20honey&search_simple=1&action=process&json=1');
   });
@@ -13,6 +14,8 @@ describe('Open Food Facts requests', () => {
     expect(barcodeVariants('0012345678905')).toEqual(['0012345678905', '012345678905']);
     expect(barcodeVariants('5000159484695')).toEqual(['5000159484695']);
     expect(barcodeVariants('abc')).toEqual([]);
+    // 8 digits: EAN-8 as is, then the UPC-E expansion
+    expect(barcodeVariants('01234565')).toEqual(['01234565', '0012345000065', '012345000065']);
   });
 });
 
