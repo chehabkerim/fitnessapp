@@ -328,7 +328,7 @@ async function schedule(scheme) {
   const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Import gym log (JSON)' }).click()]);
   await chooser.setFiles(new URL('../e2e/fixtures/gym-log-sample.json', import.meta.url).pathname);
   await p.getByText(/^Imported /).waitFor();
-  await p.goto(`${BASE}/workouts/schedule`);
+  await p.goto(`${BASE}/schedule`);
   for (const [weekday, template] of [['Monday', 'Back & Chest'], ['Wednesday', 'Arms'], ['Friday', 'Back & Chest']]) {
     await p.getByRole('button', { name: `Add a template to ${weekday}` }).click();
     await p.getByRole('button', { name: `Add ${template}` }).click();
@@ -346,7 +346,7 @@ async function schedule(scheme) {
   }
   const lower = scheme.toLowerCase();
   if (scheme === 'Neon') {
-    await p.goto(`${BASE}/workouts/schedule`);
+    await p.goto(`${BASE}/schedule`);
     await p.waitForTimeout(600);
     await p.screenshot({ path: join(OUT, '19-schedule-neon.png'), fullPage: true });
   }
@@ -355,7 +355,7 @@ async function schedule(scheme) {
   await p.waitForTimeout(500);
   await p.screenshot({ path: join(OUT, `20-train-schedule-${lower}.png`) });
   await p.goto(`${BASE}/history`);
-  await p.getByText(/planned days trained/).waitFor();
+  await p.getByLabel(/^This week: /).waitFor();
   await p.waitForTimeout(500);
   await p.screenshot({ path: join(OUT, `21-calendar-${lower}.png`) });
   if (scheme === 'Neon') {

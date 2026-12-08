@@ -1,5 +1,6 @@
 import {
   addMonths,
+  attendance,
   calendarMonth,
   dayKind,
   hasSchedule,
@@ -168,5 +169,29 @@ describe('month calendar', () => {
     const days = calendarMonth('2026-12', { versions: [v1], workoutsByDate: new Map(), foodDates: new Set(), today: '2026-12-07' });
     expect(days.find((x) => x?.date === '2026-12-07')).toMatchObject({ kind: 'planned', today: true });
     expect(monthSummary(days, '2026-12-07')).toEqual({ workouts: 0, plannedDays: 1, plannedTrained: 0 }); // 3 Dec
+  });
+});
+
+describe('attendance', () => {
+  it('counts days trained this week against planned days, this month and in total', () => {
+    const a = attendance({
+      versions: [v1, v2],
+      workoutsByDate: new Map([
+        ['2026-11-20', 1],
+        ['2026-12-05', 1],
+        ['2026-12-07', 2], // two workouts, one day
+        ['2026-12-10', 1],
+      ]),
+      foodDates: new Set(),
+      today: '2026-12-10', // Thursday; week of Mon 7th
+    });
+    // Planned this week: Mon 7th (v1), Wed 9th (v2); Saturday's template is deleted.
+    expect(a.week).toEqual({ trained: 2, planned: 2 });
+    expect(a.month).toBe(3);
+    expect(a.total).toBe(4);
+  });
+
+  it('has nothing planned without a schedule', () => {
+    expect(attendance({ versions: [], workoutsByDate: new Map(), foodDates: new Set(), today: '2026-12-10' })).toEqual({ week: { trained: 0, planned: 0 }, month: 0, total: 0 });
   });
 });

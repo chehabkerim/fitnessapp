@@ -163,7 +163,7 @@ export default function Train() {
       <View style={styles.links}>
         <Button label="Start an empty workout" kind="link" onPress={() => start({ kind: 'empty' })} />
         <Button label="Exercise library" kind="link" onPress={() => router.push('/exercises')} />
-        <Button label="Weekly schedule" kind="link" onPress={() => router.push('/workouts/schedule')} />
+        <Button label="Weekly schedule" kind="link" onPress={() => router.push('/schedule')} />
       </View>
 
       <View style={styles.stats}>

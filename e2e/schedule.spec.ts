@@ -62,7 +62,9 @@ test('weekly schedule drives Train; the History calendar marks trained, missed a
 
   await page.getByRole('tab', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'Dec 2026' })).toBeVisible();
-  await expect(page.getByText('1 workout · 1 of 3 planned days trained')).toBeVisible();
+  await expect(page.getByLabel('This week: 0 of 3 planned days trained')).toBeVisible();
+  await expect(page.getByLabel('This month: 1 days trained')).toBeVisible();
+  await expect(page.getByLabel('Total: 1 days trained')).toBeVisible();
   await expect(day(page, 'Wednesday 9 December: trained; planned: Arms; food logged')).toBeVisible();
   await expect(day(page, 'Friday 11 December: missed; planned: Back & Chest')).toBeVisible();
   await expect(day(page, 'Monday 14 December: missed; planned: Back & Chest')).toBeVisible();
@@ -96,12 +98,12 @@ test('weekly schedule drives Train; the History calendar marks trained, missed a
   await page.getByRole('button', { name: '18:00, Arms' }).click();
   await expect(page).toHaveURL(/\/history\/workout\?id=/);
 
-  // A change from today on leaves past days as they were.
-  await page.getByRole('tab', { name: 'Train' }).click();
-  await page.getByRole('button', { name: 'Weekly schedule' }).click();
+  // A change from today on (from the calendar's Schedule link) leaves past days as they were.
+  await page.goto('http://localhost:4173/history');
+  await page.getByRole('button', { name: 'Edit weekly schedule' }).click();
   await page.getByRole('button', { name: 'Remove Back & Chest from Friday' }).click();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
-  await page.goto('http://localhost:4173/history');
+  await expect(page.getByLabel('This week: 0 of 2 planned days trained')).toBeVisible();
   await expect(day(page, 'Friday 11 December: missed; planned: Back & Chest')).toBeVisible();
   await expect(day(page, 'Friday 18 December')).toBeVisible();
   await ctx.close();

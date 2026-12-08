@@ -1,7 +1,7 @@
 // The weekly schedule: which templates are planned on which weekday, and how each calendar day turned out.
 // Pure functions; the repository (src/db/repos/schedule.ts) stores the versions.
 
-import { addDays, parseLocalDate } from './dates';
+import { addDays, parseLocalDate, weekStart } from './dates';
 
 /** Monday = 1 … Sunday = 7. */
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -184,4 +184,32 @@ export function monthSummary(days: (CalendarDay | null)[], today: string): Month
     }
   }
   return out;
+}
+
+export interface Attendance {
+  /** Days trained this week (Monday to Sunday), and the week's planned training days (0: no schedule). */
+  week: { trained: number; planned: number };
+  /** Days trained this calendar month, and ever. */
+  month: number;
+  total: number;
+}
+
+/** Counted in days, not workouts: two workouts in a day are one day trained. */
+export function attendance(input: CalendarInput): Attendance {
+  const start = weekStart(input.today);
+  const week = { trained: 0, planned: 0 };
+  for (let i = 0; i < 7; i++) {
+    const d = calendarDay(addDays(start, i), input);
+    if (d.workouts > 0) week.trained += 1;
+    if (d.planned.length) week.planned += 1;
+  }
+  const month = input.today.slice(0, 7);
+  let inMonth = 0;
+  let total = 0;
+  for (const [date, n] of input.workoutsByDate) {
+    if (n <= 0) continue;
+    total += 1;
+    if (date.startsWith(month)) inMonth += 1;
+  }
+  return { week, month: inMonth, total };
 }
