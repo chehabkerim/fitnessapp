@@ -19,6 +19,11 @@ export interface SchemeBase {
   accent: string;
   /** Fill of the main buttons (Start workout, Complete set, Done…) when it differs from the accent. */
   primary?: string;
+  /**
+   * Second colour for completion and progress (ticks, rest bar, progress dashes, the current set, Finish and
+   * Skip) when it differs from the accent. Labels, the active tab, the figure and records keep the accent.
+   */
+  second?: string;
 }
 
 const NEUTRAL: Omit<SchemeBase, 'accent'> = {
@@ -62,7 +67,7 @@ export const SCHEMES: Record<ColorScheme, SchemeDef> = {
   coral: { name: 'Coral', base: { ...NEUTRAL, accent: '#FF6B5A' } },
   // The owner's personal scheme: explosion orange accent, green main buttons. Colours only (no artwork or
   // characters); rename it before any app-store release.
-  bakudeku: { name: 'BakuDeku', base: { ...NEUTRAL, accent: '#FF8A1F', primary: '#1FAF72' } },
+  bakudeku: { name: 'BakuDeku', base: { ...NEUTRAL, accent: '#FF8A1F', primary: '#1FAF72', second: '#1FAF72' } },
 };
 
 /** Schemes offered in Settings → Appearance. */
@@ -76,6 +81,8 @@ export function buildColors(b: SchemeBase) {
   const on = onAccent(accent);
   // Main buttons: the accent, or the scheme's own button colour (kept at 3:1 on the backgrounds).
   const primary = b.primary ? accentGraphic(b.primary, [b.bg, b.surface]) : accent;
+  // Completion and progress: the accent, or the scheme's second colour (graphic 3:1, ink 4.5:1).
+  const second = b.second ? accentGraphic(b.second, [b.bg, b.surface, b.raised]) : accent;
 
   return {
     bg: b.bg,
@@ -97,8 +104,10 @@ export function buildColors(b: SchemeBase) {
     onAccent: on,
     primary,
     onPrimary: b.primary ? onAccent(primary) : on,
-    tick: accent,
-    onTick: on,
+    second,
+    secondText: b.second ? accentInk(b.second, surfaces) : accentInk(b.accent, surfaces),
+    tick: second,
+    onTick: b.second ? onAccent(second) : on,
     danger: '#FF7A6B',
     onDanger: '#0E0E10',
     scrim: 'rgba(0,0,0,0.6)',

@@ -207,7 +207,7 @@ export function FocusWorkout({ detail, onFinish, onDiscard }: { detail: WorkoutD
                     const done = e.sets.length > 0 && e.sets.every((s) => s.completedAt != null);
                     return (
                       <Pressable key={e.we.id} onPress={() => go(i)} accessibilityRole="button" accessibilityLabel={`Go to ${e.exercise.name}`} hitSlop={{ top: 14, bottom: 14 }} style={styles.dashHit}>
-                        <View style={[styles.dash, { backgroundColor: i === idx || done ? c.accent : c.line, opacity: done && i !== idx ? 0.55 : 1 }]} />
+                        <View style={[styles.dash, { backgroundColor: i === idx || done ? c.second : c.line, opacity: done && i !== idx ? 0.55 : 1 }]} />
                       </Pressable>
                     );
                   })}

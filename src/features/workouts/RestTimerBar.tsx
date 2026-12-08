@@ -63,7 +63,7 @@ export function RestTimerBar({ label }: { label: string }) {
       accessibilityLabel={over ? 'Rest is over' : `Rest, ${formatClock(left / 1000)} left`}
     >
       <View style={[styles.track, { backgroundColor: c.line }]}>
-        <View style={[styles.fill, { backgroundColor: c.accent, width: `${(over ? 1 : progress) * 100}%` }]} />
+        <View style={[styles.fill, { backgroundColor: c.second, width: `${(over ? 1 : progress) * 100}%` }]} />
       </View>
       <View style={styles.row}>
         <View style={styles.flex}>

@@ -7,7 +7,7 @@ import { Text } from './Text';
 /**
  * primary: primary fill (the accent, or the scheme's button colour) with onPrimary condensed label, ≥ 64px (Start workout, Complete set, Done)
  * secondary: transparent with a 1.5px neutral outline
- * accent: transparent with an accent outline and accent label (Finish, Skip)
+ * accent: transparent with an outline and label in the second colour (the accent, or BakuDeku's green): Finish, Skip
  * ghost: text only, accent ink; link: underlined body text
  * danger: outlined in the danger colour
  */
@@ -27,8 +27,8 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
 export function Button({ label, kind = 'primary', icon, loading, compact, disabled, style, a11yLabel, ...rest }: ButtonProps) {
   const { c } = useTheme();
   const primary = kind === 'primary';
-  const fg = primary ? c.onPrimary : kind === 'accent' ? c.accentText : kind === 'danger' ? c.danger : kind === 'ghost' ? c.accentText : c.ink;
-  const border = kind === 'secondary' ? c.outline : kind === 'accent' ? c.accent : kind === 'danger' ? c.danger : 'transparent';
+  const fg = primary ? c.onPrimary : kind === 'accent' ? c.secondText : kind === 'danger' ? c.danger : kind === 'ghost' ? c.accentText : c.ink;
+  const border = kind === 'secondary' ? c.outline : kind === 'accent' ? c.second : kind === 'danger' ? c.danger : 'transparent';
   const text = kind === 'link' || kind === 'ghost';
   const size = compact ? 20 : 24;
 

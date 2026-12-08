@@ -65,10 +65,10 @@ function Row({ set, label, state, pr, exercise, units, resting, onSelect, onTogg
         styles.row,
         dim
           ? { backgroundColor: c.surface, borderColor: 'transparent', borderWidth: 1 }
-          : { backgroundColor: now ? c.current : c.surface, borderColor: now ? c.accent : upNext ? c.line : c.surface, borderWidth: now ? 1.5 : 1 },
+          : { backgroundColor: now ? c.current : c.surface, borderColor: now ? c.second : upNext ? c.line : c.surface, borderWidth: now ? 1.5 : 1 },
       ]}
     >
-      <Text style={[styles.num, { color: now ? c.accentText : c.muted }]} numeric>
+      <Text style={[styles.num, { color: now ? c.secondText : c.muted }]} numeric>
         {label}
       </Text>
       <Text style={[styles.value, { color: valueColor }]} numeric numberOfLines={1}>
@@ -97,7 +97,7 @@ function Row({ set, label, state, pr, exercise, units, resting, onSelect, onTogg
           <Tick completedAt={set.completedAt} />
         </Pressable>
       ) : now ? (
-        <Text variant="overline" color="accentText">
+        <Text variant="overline" color="secondText">
           Now
         </Text>
       ) : upNext ? (

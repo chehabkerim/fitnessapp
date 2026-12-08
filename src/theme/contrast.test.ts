@@ -25,6 +25,8 @@ export const PAIRS: Pair[] = [
   { fg: 'onAccent', bg: 'accent', min: AA_TEXT, use: 'text on accent fills and the PLUS ULTRA banner' },
   { fg: 'onPrimary', bg: 'primary', min: AA_TEXT, use: 'text on the main buttons' },
   ...(['bg', 'surface'] as const).map((bg): Pair => ({ fg: 'primary', bg, min: AA_GRAPHIC, use: 'main button fill' })),
+  ...(['bg', 'surface', 'raised', 'current'] as const).map((bg): Pair => ({ fg: 'secondText', bg, min: AA_TEXT, use: 'second-colour text (Finish, Skip, current set)' })),
+  ...(['bg', 'surface', 'raised'] as const).map((bg): Pair => ({ fg: 'second', bg, min: AA_GRAPHIC, use: 'ticks, rest bar, progress dashes' })),
   ...(['bg', 'surface', 'raised'] as const).map((bg): Pair => ({ fg: 'accent', bg, min: AA_GRAPHIC, use: 'accent fills, outlines, icons, large accent text' })),
   { fg: 'figurePrimary', bg: 'figureBody', min: AA_GRAPHIC, use: 'primary muscle highlight' },
   { fg: 'onTick', bg: 'tick', min: AA_GRAPHIC, use: 'check on the completed tick' },

@@ -60,7 +60,9 @@ One token object per scheme in `src/theme`: `schemes.ts` holds the base values a
 | accent | #39FF14 | #2EE6FF | #E4FF1A | #FFFFFF | #FF6B5A |
 | primary (main buttons) | = accent | #8E48C0 (brand purple) | = accent | = accent | = accent |
 
-BakuDeku (sixth scheme, the owner's): Neon's neutrals, accent #FF8A1F (orange), primary #1FAF72 (green) with dark text.
+BakuDeku (sixth scheme, the owner's): Neon's neutrals, accent #FF8A1F (orange), primary and second #1FAF72 (green) with dark text.
+
+A scheme may set a `second` colour (default: the accent) for completion and progress: `second` / `secondText` drive the completed-set ticks (`tick` / `onTick`), the rest countdown bars, the exercise progress dashes, the current set (outline, number, NOW) and the accent-outline buttons (Finish, Skip). Labels, the active tab, the muscle figure, PR tags and the PLUS ULTRA banner keep the accent. BakuDeku uses it so green carries the workout screen and orange stays for details.
 
 Ultraviolet uses Neon's black neutrals (its earlier dark-blue backgrounds were dropped at the owner's request): cyan accent, purple main buttons with white text.
 
