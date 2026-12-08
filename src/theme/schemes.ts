@@ -60,10 +60,13 @@ export const SCHEMES: Record<ColorScheme, SchemeDef> = {
     },
   },
   coral: { name: 'Coral', base: { ...NEUTRAL, accent: '#FF6B5A' } },
+  // The owner's personal scheme: explosion orange accent, green main buttons. Colours only (no artwork or
+  // characters); rename it before any app-store release.
+  bakudeku: { name: 'BakuDeku', base: { ...NEUTRAL, accent: '#FF8A1F', primary: '#1FAF72' } },
 };
 
 /** Schemes offered in Settings → Appearance. */
-export const SELECTABLE_SCHEMES: ColorScheme[] = ['neon', 'ultraviolet', 'volt', 'mono', 'coral'];
+export const SELECTABLE_SCHEMES: ColorScheme[] = ['neon', 'ultraviolet', 'volt', 'mono', 'coral', 'bakudeku'];
 
 /** Builds the full token object from a scheme's base values. */
 export function buildColors(b: SchemeBase) {

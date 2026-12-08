@@ -2,7 +2,7 @@
 
 ## Product
 "Plus Ultra" is a personal fitness tracker for calories/food, steps, workouts, and body weight. Steps and active energy are read automatically from Apple Health (iOS) and Health Connect (Android). Local-first, no backend: optional Google sign-in backs the log up to the user's own Google Drive (see "Google Drive backup"); public release planned. **The app logs; it never plans:** no calorie targets, goals or diet advice. It should feel bold and fast: a dark, high-contrast training tool that is quick to use at the gym, not a gamified app.
-- Name: "Plus Ultra" is used in app.config (name), the web manifest (`name` and `short_name`), the HTML `<title>`, the splash screen and Settings → About. The name is the only reference: no My Hero Academia artwork, characters, logos, fonts or colour schemes.
+- Name: "Plus Ultra" is used in app.config (name), the web manifest (`name` and `short_name`), the HTML `<title>`, the splash screen and Settings → About. Beyond the name, no My Hero Academia artwork, characters, logos or fonts. One exception the owner chose: the "BakuDeku" colour scheme (colours only). Rename it before any app-store release.
 - "PLUS ULTRA" also names the personal-record moment: the PR banner (accent fill, onAccent text: bolt + "New personal record", "PLUS ULTRA" huge, record type and value), the PR badge on a set row, and the records card on the Workout complete screen. A strong haptic plays (vibrate on Android web). Beyond the name and these, the phrase appears nowhere else (badges: only the Plus Ultra category, stage 2).
 
 ## Tech stack
@@ -60,6 +60,8 @@ One token object per scheme in `src/theme`: `schemes.ts` holds the base values a
 | accent | #39FF14 | #2EE6FF | #E4FF1A | #FFFFFF | #FF6B5A |
 | primary (main buttons) | = accent | #8E48C0 (brand purple) | = accent | = accent | = accent |
 
+BakuDeku (sixth scheme, the owner's): Neon's neutrals, accent #FF8A1F (orange), primary #1FAF72 (green) with dark text.
+
 Ultraviolet uses Neon's black neutrals (its earlier dark-blue backgrounds were dropped at the owner's request): cyan accent, purple main buttons with white text.
 
 A sixth "Custom" scheme (stage 3) uses Neon's neutral tokens with an accent the user picks.
@@ -85,7 +87,7 @@ How colour is used:
 - Switching scheme applies instantly, without a reload. On web, `<meta name="theme-color">`, the page background and the focus ring follow the active scheme.
 
 Appearance:
-- Settings → Appearance shows the selectable scheme cards (Neon, Ultraviolet, Volt, Mono, Coral) in a 3-column grid, filled left to right.
+- Settings → Appearance shows the selectable scheme cards (Neon, Ultraviolet, Volt, Mono, Coral, BakuDeku) in a 3-column grid, filled left to right.
 - Each card previews the scheme: its background, a raised card with an accent dot and bar, and a main button (`primary`). The name is in condensed italic.
 - The selected card has a 2px accent border, a check and "SELECTED".
 - Below the grid: "Plus Ultra is dark by design, so your colour always pops."

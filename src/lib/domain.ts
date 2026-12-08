@@ -41,7 +41,7 @@ export type MeasureUnit = Exclude<FoodUnit, 'serving'>;
 
 export type ThemePref = 'system' | 'light' | 'dark';
 /** Colour schemes (Settings → Appearance). Purple stays the action colour in every scheme. */
-export const COLOR_SCHEMES = ['neon', 'ultraviolet', 'volt', 'mono', 'coral'] as const;
+export const COLOR_SCHEMES = ['neon', 'ultraviolet', 'volt', 'mono', 'coral', 'bakudeku'] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
 export const MUSCLE_LABELS: Record<Muscle, string> = {

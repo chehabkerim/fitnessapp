@@ -312,7 +312,7 @@ async function food(scheme) {
   await close(ctx);
 }
 
-const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Ultraviolet', 'Volt', 'Mono', 'Coral'];
+const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Ultraviolet', 'Volt', 'Mono', 'Coral', 'BakuDeku'];
 for (const scheme of schemes) {
   const profile = mkdtempSync(join(tmpdir(), `screens-${scheme}-`));
   await history(profile, scheme);

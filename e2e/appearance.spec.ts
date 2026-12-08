@@ -14,7 +14,7 @@ test('colour schemes apply instantly and persist; the app stays dark', async () 
   await page.getByRole('tab', { name: 'Settings' }).click();
 
   await expect(page.getByRole('radio', { name: 'Neon colour scheme, selected' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /colour scheme/ })).toHaveCount(5);
+  await expect(page.getByRole('radio', { name: /colour scheme/ })).toHaveCount(6);
   await expect(page.getByText('Plus Ultra is dark by design, so your colour always pops.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Light', exact: true })).toHaveCount(0); // no light mode
   expect(await themeColor(page)).toBe('#0E0E10');
