@@ -205,6 +205,30 @@ export const foodEntries = sqliteTable(
   (t) => [index('food_entries_date_idx').on(t.date, t.meal, t.position), index('food_entries_food_idx').on(t.foodId)],
 );
 
+/**
+ * The weekly schedule, versioned: each save starts a version effective from that day (a second save on the same
+ * day replaces it), so past days are judged against the plan you had then.
+ */
+export const schedules = sqliteTable('schedules', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  effectiveFrom: text('effective_from').notNull().unique(), // YYYY-MM-DD
+  ...timestamps,
+});
+
+/** A template planned on a weekday (Mon=1 … Sun=7). The name is kept for when the template is deleted. */
+export const scheduleItems = sqliteTable(
+  'schedule_items',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    scheduleId: integer('schedule_id').notNull().references(() => schedules.id, { onDelete: 'cascade' }),
+    weekday: integer('weekday').notNull(),
+    templateId: integer('template_id').references(() => templates.id, { onDelete: 'set null' }),
+    templateName: text('template_name').notNull(),
+    position: integer('position').notNull(),
+  },
+  (t) => [index('schedule_items_schedule_idx').on(t.scheduleId, t.weekday, t.position), check('schedule_items_weekday_ck', sql`${t.weekday} between 1 and 7`)],
+);
+
 export type SettingsRow = typeof settings.$inferSelect;
 export type AppStateRow = typeof appState.$inferSelect;
 export type ExerciseRow = typeof exercises.$inferSelect;
@@ -219,3 +243,5 @@ export type FoodEntryRow = typeof foodEntries.$inferSelect;
 
 /** Tables in dependency order (export/import/reset). */
 export const TABLES_IN_ORDER = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets'] as const;
+export type ScheduleRow = typeof schedules.$inferSelect;
+export type ScheduleItemRow = typeof scheduleItems.$inferSelect;

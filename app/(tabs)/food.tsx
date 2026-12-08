@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,7 +17,15 @@ export default function Food() {
   const router = useRouter();
   const repos = useRepos();
   const today = toLocalDate();
-  const [date, setDate] = useState(today);
+  // A date can be passed in (the day screen's "Open in Food"); the day switcher takes it from there.
+  const { date: param } = useLocalSearchParams<{ date?: string }>();
+  const valid = (d?: string): d is string => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today;
+  const [date, setDate] = useState(valid(param) ? param : today);
+  const [seenParam, setSeenParam] = useState(param);
+  if (param !== seenParam) {
+    setSeenParam(param);
+    if (valid(param)) setDate(param);
+  }
   const day = useLive((r) => r.diary.day(date), [date]);
   const copyable = useLive((r) => MEALS.filter((m) => r.diary.hasMeal(addDays(date, -1), m)), [date]);
 

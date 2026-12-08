@@ -16,10 +16,10 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Purple appears nowhere else in the app: buttons, banners and highlights all use the scheme colour.
 
 ### Train tab
-- [ ] The bottom tabs are Train, History, Exercises and Settings, with the active one in the scheme colour. There are no Today, Food or Progress tabs.
+- [ ] The bottom tabs are Train, Food, History, Progress and Settings, with the active one in the scheme colour. There is no Today tab.
 - [ ] The date line shows today, and "N THIS WEEK" updates after you finish a workout.
 - [ ] With a workout in progress, a Resume card sits at the top.
-- [ ] The Up next card shows the template you did least recently, with a full-width START WORKOUT button filled in the scheme colour. The other template has an outlined START.
+- [ ] Without a weekly schedule, the Up next card shows the template you did least recently, with a full-width START WORKOUT button filled in the scheme colour. The other template has an outlined START.
 - [ ] The two stat cards (kg lifted this week, sets this week) change after a workout.
 
 ### Active workout (focus mode)
@@ -39,7 +39,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Finish: the "Workout complete" screen shows duration, volume, sets and the PLUS ULTRA records card, then an outlined SAVE AS TEMPLATE and a filled DONE.
 
 ### History, Exercises, Settings
-- [ ] History groups workouts by week. Repeat starts a new workout with the same exercises. Tapping a card opens its detail.
+- [ ] History shows the month calendar, then groups workouts by week. Repeat starts a new workout with the same exercises. Tapping a card opens its detail.
 - [ ] Exercises lists the exercises under Back & Chest, Arms and My exercises. "Edit template" edits a template; "New template" and "New exercise" create them.
 - [ ] Exercise detail shows the muscle figure in the scheme colour, the cues and "Add your own photo".
 
@@ -97,6 +97,17 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] **Copy yesterday:** on an empty meal, "Copy yesterday" appears when yesterday had that meal.
 - [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
 - [ ] **Backup:** Export → Reset → Import brings the food log back.
+
+## Schedule and calendar
+
+- [ ] **Build your week:** Train → Weekly schedule. Add a template to the days you train (Add → pick one; a day can have more than one). Empty days say "Rest day". The count at the top updates ("3 training days · 4 rest"). Remove one with ×. Today's card has an accent border.
+- [ ] **Train follows it:** on a planned day, Train's big card says "Planned today" with that template. Finish it: "Done for today · Next: …". On a rest day: "Rest day · Next: Arms, tomorrow." Every template can still be started from the list below.
+- [ ] **Calendar:** History opens with this month. Days you trained are filled circles; planned days you skipped are dashed circles; future planned days have an accent dot; days with food logged have a short grey bar; today has a ring. The line under the month reads "N workouts · X of Y planned days trained". Previous / next month work; tap the month name to come back.
+- [ ] **No punishment:** days before you made the schedule are never "missed"; a workout on an unplanned day still counts as trained; today isn't missed until it's over.
+- [ ] **Change the plan:** edit the schedule; past days keep the plan they had (an old missed day stays missed), and from today on the new plan applies.
+- [ ] **Day screen:** tap a day. It says Trained / Missed / Planned / Rest day, lists that day's workouts (tap to open, Repeat) and its food with totals and meals. ← / → step through days. "Open in Food" opens the Food tab on that date.
+- [ ] **Deleting a template** takes it off the schedule from today; past days still show its name.
+- [ ] **Backup:** Export → Reset → Import (or Google Drive restore) brings the schedule back.
 
 ## App icon per colour scheme
 

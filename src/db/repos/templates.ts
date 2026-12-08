@@ -1,7 +1,9 @@
 import { asc, eq, inArray, max } from 'drizzle-orm';
 
-import { exercises, sets, templateExercises, templates, workoutExercises, workouts, type ExerciseRow, type TemplateExerciseRow, type TemplateRow } from '../schema';
+import { toLocalDate } from '../../lib/dates';
+import { exercises, scheduleItems, sets, templateExercises, templates, workoutExercises, workouts, type ExerciseRow, type TemplateExerciseRow, type TemplateRow } from '../schema';
 import type { RepoCtx } from './context';
+import { dropTemplateFromSchedule } from './schedule';
 
 export interface TemplateItemInput {
   exerciseId: number;
@@ -38,6 +40,8 @@ export function templateRepo({ db, changed }: RepoCtx) {
         id = tx.insert(templates).values({ name: input.name.trim(), notes: input.notes ?? null, position: pos + 1 }).returning({ id: templates.id }).all()[0]!.id;
       } else {
         tx.update(templates).set({ name: input.name.trim(), notes: input.notes ?? null, updatedAt: Date.now() }).where(eq(templates.id, id)).run();
+        // The schedule keeps the latest name, for when the template is deleted later.
+        tx.update(scheduleItems).set({ templateName: input.name.trim() }).where(eq(scheduleItems.templateId, id)).run();
         tx.delete(templateExercises).where(eq(templateExercises.templateId, id)).run();
       }
       input.items.forEach((it, position) => tx.insert(templateExercises).values({ ...it, templateId: id!, position }).run());
@@ -59,8 +63,11 @@ export function templateRepo({ db, changed }: RepoCtx) {
     },
     get: detail,
     save,
-    remove(id: number) {
-      db.delete(templates).where(eq(templates.id, id)).run();
+    remove(id: number, today = toLocalDate()) {
+      db.transaction(() => {
+        dropTemplateFromSchedule(db, id, today);
+        db.delete(templates).where(eq(templates.id, id)).run();
+      });
       changed();
     },
 

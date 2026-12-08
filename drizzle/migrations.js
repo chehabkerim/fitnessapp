@@ -6,6 +6,7 @@ import m0001 from './0001_color_scheme.sql';
 import m0002 from './0002_badges.sql';
 import m0003 from './0003_progress.sql';
 import m0004 from './0004_food_log.sql';
+import m0005 from './0005_schedule.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_food_log.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   

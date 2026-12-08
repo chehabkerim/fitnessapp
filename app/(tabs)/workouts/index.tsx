@@ -3,27 +3,24 @@ import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, ElapsedText, Icon, MuscleTile, Screen, Text } from '@/components';
-import { useLive, useRepos, type TemplateDetail } from '@/db';
+import { useLive, useRepos } from '@/db';
 import { formatVolumeIn } from '@/features/workouts/format';
 import { useStartWorkout } from '@/features/workouts/useStartWorkout';
 import { useNow } from '@/hooks/useNow';
 import { toLocalDate } from '@/lib/dates';
-import type { Muscle } from '@/lib/domain';
 import { formatFullDate } from '@/lib/format';
 import { shouldShowInstallNudge } from '@/lib/nudge';
-import { lastDoneLabel, orderByUpNext, weekTotals } from '@/lib/train';
+import { relativeDayLabel } from '@/lib/schedule';
+import { lastDoneLabel, trainPlan, weekTotals } from '@/lib/train';
 import { unitLabel } from '@/lib/units';
 import { install } from '@/platform/install';
 import { BadgesNoticeCard, NextBadgeCard } from '@/features/badges/TrainBadgeCards';
 import { BackupReminder } from '@/features/backup/BackupCard';
+import { templateMuscles } from '@/features/workouts/templateMuscles';
 import { fonts, radius, space, useTheme } from '@/theme';
 
-/** Primary muscles across a template (secondary = the rest of its secondaries). */
-function templateMuscles(t: TemplateDetail): { primary: Muscle[]; secondary: Muscle[] } {
-  const primary = [...new Set(t.items.flatMap((i) => i.exercise.primaryMuscles))];
-  const secondary = [...new Set(t.items.flatMap((i) => i.exercise.secondaryMuscles))].filter((m) => !primary.includes(m));
-  return { primary, secondary };
-}
+/** "Tomorrow" → "tomorrow", "Next Monday" → "next Monday"; weekday names keep their capital. */
+const inline = (label: string) => label.replace(/^(Tomorrow|Next)\b/, (w) => w.toLowerCase());
 
 export default function Train() {
   const router = useRouter();
@@ -35,15 +32,19 @@ export default function Train() {
   const history = useLive((r) => r.workouts.history());
   const units = useLive((r) => r.settings.get().units);
   const state = useLive((r) => r.appState.get());
+  const schedule = useLive((r) => r.schedule.versions());
   const standalone = useSyncExternalStore(install.subscribe, install.isStandalone, () => true);
   const now = useNow(60_000);
   const today = toLocalDate(new Date(now));
 
-  const ordered = orderByUpNext(
+  const plan = trainPlan(
     templates.map((t) => ({ ...t, id: t.template.id, name: t.template.name, position: t.template.position })),
     history.map((h) => ({ templateId: h.workout.templateId, name: h.workout.name, date: h.workout.date, startedAt: h.workout.startedAt })),
+    schedule,
+    today,
   );
-  const [upNext, ...others] = ordered;
+  const upNext = plan.kind === 'free' || plan.kind === 'today' ? plan.upNext : null;
+  const others = plan.others;
   const week = weekTotals(history.map((h) => ({ date: h.workout.date, volume: h.volume, setsCompleted: h.setsCompleted })), today);
   const nudge = shouldShowInstallNudge({ finishedWorkouts: history.length, standalone, lastExportAt: state.lastExportAt, shownAt: state.installNudgeShownAt, now });
 
@@ -105,7 +106,7 @@ export default function Train() {
           <View style={styles.upNextTop}>
             <View style={styles.flex}>
               <Text variant="overline" color="accentText">
-                Up next
+                {plan.kind === 'today' ? 'Planned today' : 'Up next'}
               </Text>
               <Text style={[styles.upNextName, { color: c.ink }]} accessibilityRole="header">
                 {upNext.template.name}
@@ -121,6 +122,19 @@ export default function Train() {
           </Text>
           <Button label="Start workout" icon="play" a11yLabel={`Start ${upNext.template.name}`} onPress={() => start({ kind: 'template', templateId: upNext.template.id })} />
         </Card>
+      ) : plan.kind === 'done' || plan.kind === 'rest' ? (
+        <Card style={styles.upNext}>
+          <Text variant="overline" color="accentText">
+            Today
+          </Text>
+          <Text style={[styles.upNextName, { color: c.ink }]} accessibilityRole="header">
+            {plan.kind === 'done' ? 'Done for today' : 'Rest day'}
+          </Text>
+          <Text color="listText">
+            {plan.next ? `Next: ${plan.next.names.join(' + ')}, ${inline(relativeDayLabel(plan.next.date, today))}.` : 'Nothing else planned this week.'}
+            {plan.kind === 'rest' ? ' You can still start any workout below.' : ''}
+          </Text>
+        </Card>
       ) : (
         <Card style={styles.gapCard}>
           <Text variant="heading">No templates yet</Text>
@@ -128,11 +142,16 @@ export default function Train() {
         </Card>
       )}
 
-      {others.map((o) => (
+      {others.map((o, i) => (
         <Card key={o.template.id} style={styles.compact}>
           <MuscleTile px={60} label={o.template.name} {...templateMuscles(o.template)} />
           <View style={styles.flex}>
             <Text style={[styles.compactName, { color: c.ink }]}>{o.template.name}</Text>
+            {plan.kind === 'today' && i < plan.alsoToday ? (
+              <Text variant="overline" color="accentText">
+                Also today
+              </Text>
+            ) : null}
             <Text variant="caption" color="muted">
               {o.template.items.length} exercises · {lastDoneLabel(o.lastDone, today)}
             </Text>
@@ -144,6 +163,7 @@ export default function Train() {
       <View style={styles.links}>
         <Button label="Start an empty workout" kind="link" onPress={() => start({ kind: 'empty' })} />
         <Button label="Exercise library" kind="link" onPress={() => router.push('/exercises')} />
+        <Button label="Weekly schedule" kind="link" onPress={() => router.push('/workouts/schedule')} />
       </View>
 
       <View style={styles.stats}>

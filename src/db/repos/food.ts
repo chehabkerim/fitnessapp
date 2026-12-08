@@ -1,5 +1,5 @@
 // Foods (Open Food Facts cache + your own) and the food log (diary entries by date and meal).
-import { and, asc, desc, eq, isNotNull, max, or, sql } from 'drizzle-orm';
+import { and, asc, between, desc, eq, isNotNull, max, or, sql } from 'drizzle-orm';
 
 import { addDays } from '../../lib/dates';
 import { MEALS, type FoodUnit, type Meal } from '../../lib/domain';
@@ -212,6 +212,16 @@ export function diaryRepo({ db, changed }: RepoCtx) {
       });
       changed();
       return source.length;
+    },
+
+    /** Dates in a range (inclusive) with anything logged, for the calendar. */
+    datesWithEntries(from: string, to: string): string[] {
+      return db
+        .selectDistinct({ date: foodEntries.date })
+        .from(foodEntries)
+        .where(between(foodEntries.date, from, to))
+        .all()
+        .map((r) => r.date);
     },
 
     /** Whether a meal has entries on a date (for "Copy yesterday's lunch"). */

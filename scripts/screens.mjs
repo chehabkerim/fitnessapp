@@ -312,12 +312,76 @@ async function food(scheme) {
   await close(ctx);
 }
 
+/**
+ * The weekly schedule, Train following it, the History calendar and day screens. The sample gym log fills
+ * November; the schedule (Mon Back & Chest, Wed Arms, Fri Back & Chest) starts 2 Nov, and "today" is Mon 30 Nov.
+ */
+async function schedule(scheme) {
+  const ctx = await context(mkdtempSync(join(tmpdir(), `screens-schedule-${scheme}-`)), { touch: false });
+  await ctx.clock.install({ time: new Date('2026-11-02T07:00:00') });
+  await ctx.clock.resume();
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/settings`);
+  if (scheme !== 'Neon') await p.getByRole('radio', { name: new RegExp(`^${scheme} colour scheme`) }).click();
+  const version = p.getByText(/^Version /);
+  for (let i = 0; i < 5; i++) await version.click();
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Import gym log (JSON)' }).click()]);
+  await chooser.setFiles(new URL('../e2e/fixtures/gym-log-sample.json', import.meta.url).pathname);
+  await p.getByText(/^Imported /).waitFor();
+  await p.goto(`${BASE}/workouts/schedule`);
+  for (const [weekday, template] of [['Monday', 'Back & Chest'], ['Wednesday', 'Arms'], ['Friday', 'Back & Chest']]) {
+    await p.getByRole('button', { name: `Add a template to ${weekday}` }).click();
+    await p.getByRole('button', { name: `Add ${template}` }).click();
+    await p.waitForTimeout(250);
+  }
+  await ctx.clock.setSystemTime(new Date('2026-11-30T07:30:00'));
+  for (const [date, name, kcal] of [['2026-11-27', 'Chicken wrap', '540'], ['2026-11-27', 'Steak and rice', '820'], ['2026-11-30', 'Porridge', '380']]) {
+    await p.goto(`${BASE}/food?date=${date}`);
+    await p.getByRole('button', { name: 'Add food to Lunch' }).click();
+    await p.getByRole('button', { name: 'Quick add' }).click();
+    await p.getByLabel('Name (optional)').fill(name);
+    await p.getByLabel('Calories (kcal)').fill(kcal);
+    await p.getByRole('button', { name: 'Add', exact: true }).click();
+    await p.getByText(name).first().waitFor();
+  }
+  const lower = scheme.toLowerCase();
+  if (scheme === 'Neon') {
+    await p.goto(`${BASE}/workouts/schedule`);
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, '19-schedule-neon.png'), fullPage: true });
+  }
+  await p.goto(`${BASE}/workouts`);
+  await p.getByText('Planned today').waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: join(OUT, `20-train-schedule-${lower}.png`) });
+  await p.goto(`${BASE}/history`);
+  await p.getByText(/planned days trained/).waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: join(OUT, `21-calendar-${lower}.png`) });
+  if (scheme === 'Neon') {
+    await p.goto(`${BASE}/history/day?date=2026-11-27`);
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, '22-day-trained-neon.png'), fullPage: true });
+    await p.goto(`${BASE}/history/day?date=2026-11-18`);
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, '23-day-missed-neon.png') });
+    await p.goto(`${BASE}/history/day?date=2026-12-02`);
+    await p.waitForTimeout(600);
+    await p.screenshot({ path: join(OUT, '24-day-planned-neon.png') });
+  }
+  await close(ctx);
+}
+
+const only = process.env.SCREENS_ONLY; // e.g. SCREENS_ONLY=schedule: just that part
 const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Ultraviolet', 'Volt', 'Mono', 'Coral', 'BakuDeku'];
 for (const scheme of schemes) {
   const profile = mkdtempSync(join(tmpdir(), `screens-${scheme}-`));
-  await history(profile, scheme);
-  await capture(profile, scheme);
-  await progress(scheme);
-  await food(scheme);
+  if (!only) {
+    await history(profile, scheme);
+    await capture(profile, scheme);
+    await progress(scheme);
+    await food(scheme);
+  }
+  if (!only || only === 'schedule') await schedule(scheme);
   console.log(`captured ${scheme}`);
 }

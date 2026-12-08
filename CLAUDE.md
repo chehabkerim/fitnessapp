@@ -1,7 +1,7 @@
 # Plus Ultra — Fitness Tracker (iOS + Android)
 
 ## Product
-"Plus Ultra" is a personal fitness tracker for calories/food, steps, workouts, and body weight. Steps and active energy are read automatically from Apple Health (iOS) and Health Connect (Android). Local-first, no backend: optional Google sign-in backs the log up to the user's own Google Drive (see "Google Drive backup"); public release planned. **The app logs; it never plans:** no calorie targets, goals or diet advice. It should feel bold and fast: a dark, high-contrast training tool that is quick to use at the gym, not a gamified app.
+"Plus Ultra" is a personal fitness tracker for workouts, calories/food and body weight, with a weekly training schedule and a calendar of the days you trained. **Steps are off the plan for now (the owner's choice):** no step tracking, step screens or step permissions. Apple Health (iOS) and Health Connect (Android) come with the native builds (Phase 5), only to optionally save finished workouts. Local-first, no backend: optional Google sign-in backs the log up to the user's own Google Drive (see "Google Drive backup"); public release planned. **The app logs; it never plans:** no calorie targets, goals or diet advice. It should feel bold and fast: a dark, high-contrast training tool that is quick to use at the gym, not a gamified app.
 - Name: "Plus Ultra" is used in app.config (name), the web manifest (`name` and `short_name`), the HTML `<title>`, the splash screen and Settings → About. Beyond the name, no My Hero Academia artwork, characters, logos or fonts. One exception the owner chose: the "BakuDeku" colour scheme (colours only). Rename it before any app-store release.
 - "PLUS ULTRA" also names the personal-record moment: the PR banner (accent fill, onAccent text: bolt + "New personal record", "PLUS ULTRA" huge, record type and value), the PR badge on a set row, and the records card on the Workout complete screen. A strong haptic plays (vibrate on Android web). Beyond the name and these, the phrase appears nowhere else (badges: only the Plus Ultra category, stage 2).
 
@@ -11,7 +11,7 @@
 - Phases 1–4 run in Expo Go on a phone (no custom native modules). From Phase 5, development builds via EAS Build (expo-dev-client) are required because of the native health modules.
 - iOS health (Phase 5): @kingstinct/react-native-healthkit (with its Expo config plugin). v16 also needs react-native-nitro-modules as a peer dependency.
 - Android health (Phase 5): react-native-health-connect v4, using its own config plugin. `expo-health-connect` is deprecated and was merged into it, so don't install it.
-- Wrap both behind one shared interface in /src/health (e.g. getSteps(date), getStepsRange(start, end), getActiveEnergy(date), requestPermissions(), getPermissionStatus()) so the rest of the app never touches platform-specific code
+- Wrap both behind one shared interface in /src/health (e.g. requestPermissions(), getPermissionStatus(), saveWorkout(); the step readers in the current mock interface are unused while steps are off the plan) so the rest of the app never touches platform-specific code
 - Local storage: Drizzle ORM over SQLite, behind a repository layer in /src/db. Native uses expo-sqlite; web uses sql.js with IndexedDB persistence (see "Web first → Storage").
 - Charts: react-native-svg, with d3-scale + d3-shape for scales and paths (Progress). The d3 family got mass patch releases on 2026-11-03, so d3-scale 4.0.2 / d3-shape 3.2.0 are pinned exactly and their d3 dependencies pinned through `overrides` in package.json; review before bumping. victory-native (Skia) stays out: on web, Skia loads CanvasKit, a 7.2 MB wasm file (2.9 MB gzipped).
 - Fonts: @expo-google-fonts/barlow-condensed and @expo-google-fonts/barlow
@@ -22,14 +22,14 @@
 - No other dependencies without asking me first
 
 ## Core features (v1)
-1. Onboarding: units, then a health-permissions screen explaining in plain language why we need step and activity data, before triggering the system prompt. No calorie target or goal questions.
-2. Today dashboard: calories and macros eaten (no target), steps (live from health data, refreshed on app foreground and pull-to-refresh), today's workout summary, quick-add buttons.
+1. Onboarding: units. No calorie target or goal questions. (Native builds, Phase 5: a plain-language screen before the system prompt to save workouts to Health.)
+2. Today dashboard: calories and macros eaten (no target), today's workout summary, quick-add buttons.
 3. Food log (built, see "Food log"): meals (breakfast, lunch, dinner, snacks); Open Food Facts search; barcode scan; custom foods; serving size editing; recents and favourites; copy yesterday's meal; quick add. Planned next: a nutrition-label photo scanner (paid, see Roadmap).
-4. Steps: synced automatically; daily goal; week/month history chart. If permission is denied or unavailable, show a clear state explaining how to enable it in Settings, with manual entry as a fallback.
+4. Schedule and calendar (built, see "Schedule and calendar"): a weekly schedule of your templates, a month calendar of trained, missed and planned days on History, and a screen per day with its workouts and food.
 5. Workouts: a hand-authored exercise library (see "Exercise library"), log sets × reps × weight, templates, rest timer (with haptics and a local notification if backgrounded), personal records per exercise, estimated calories burned. Optionally write completed workouts to Apple Health / Health Connect (user toggle).
 6. Body: weight log with 7-day moving average trend; optional measurements.
-7. Progress: workout progress now (see "Progress"); calories, steps and weight join in Phase 4.
-8. Settings: goals, units, health permissions status, export/import JSON, reset data.
+7. Progress: workout progress now (see "Progress"); calories and weight join in Phase 4.
+8. Settings: units, colour scheme, backup, export/import JSON, reset data (health permission status with the native builds).
 
 ## Design direction
 - Design sources: `design/plus-ultra/` (logo SVGs, app icon SVGs, `badge-emblem-reference.html`; the approved screen screenshots belong in `design/plus-ultra/reference/`). Built screenshots: `design/plus-ultra/built/` (`node scripts/screens.mjs` after `npm run build:web`, with dist/ served on port 4173). The earlier Ignite designs stay in `design/ignite/` for history.
@@ -135,6 +135,15 @@ Appearance:
 - `planGymLog` (`/src/lib/progress/gymlog.ts`) plans; `importGymLog` (`src/db/repos/progress.ts`) writes in one transaction. Each session becomes a finished workout (local 18:00, no duration; `import_key` = `gym-log:<date>:<n>`, unique, so re-running skips what's there). Each variant is a set; variants without a weight are skipped; `done: false` keeps the sets as planned (not completed); `pr` and `done` are kept in `workout_exercises.logged_pr` / `logged_done` for history only (PRs are always detected). `raw` goes to the exercise notes, `note` to the workout notes, `day` to the name (unless it's a weekday).
 - Names map to canonical exercises (`/src/lib/progress/canonical.ts`, case-insensitive prefix with exclusions; seeded exercises are reused by slug). Unmatched names become their own exercise (slug `log:<name>`, `direction: lower` when the name says "assisted"). Badges are backfilled silently afterwards.
 
+## Schedule and calendar
+- **Weekly schedule** (`/workouts/schedule`, "Weekly schedule" on Train): Monday–Sunday, one or more templates per day; an empty day is a rest day. Every change saves at once. Remove the last template from a day to make it a rest day; "Clear schedule" empties the week.
+- **Versions:** `schedules` (effective_from, unique) and `schedule_items` (weekday Mon=1…Sun=7, template_id set null on delete, template_name kept, position). A save starts a version from today (a second save the same day replaces it; going back to the previous plan drops it), so past days are judged against the plan they had. Deleting a template takes it off the plan from that day (`dropTemplateFromSchedule`); renames show everywhere and update the kept name. In the JSON export (version 4; older versions import without it) and cleared by Reset.
+- **Rules** (pure, `/src/lib/schedule.ts`, with tests): a day is *trained* when any workout finished that day (planned or not), *missed* when a past day had something planned and no workout, *planned* for today or later with something planned, otherwise *rest*. Today is never missed. Before the first version nothing is planned.
+- **Train:** with a schedule, today's planned templates are up next ("Planned today", then "Also today"); once they're done, "Done for today"; on a rest day, "Rest day". Both name the next planned day ("Next: Arms, Thursday."). Any template can still be started. Without a schedule, the template done least recently is up next (`trainPlan` in `/src/lib/train.ts`).
+- **Calendar** (top of History, `src/features/history/Calendar.tsx`): a Monday-start month with previous/next (up to 3 months ahead; tap the title for this month). Trained = filled circle (`tick`, `onTick` number); missed = dashed circle in the secondary text colour; planned = an accent dot; food logged = a short grey bar (a different shape from the planned dot, for Mono); today = accent ring. Summary: "N workouts · X of Y planned days trained" (planned days up to today). A legend below. Every day is a button with a full label ("Friday 11 December: missed; planned: Back & Chest").
+- **Day screen** (`/history/day?date=`): status (Trained / Missed / Planned / Rest day with what was planned), that day's workouts (time, volume, duration, PRs; open or repeat), and its food (totals, meals, entries) with "Open in Food", which opens the Food tab on that date (`/food?date=`). Previous / next day buttons.
+- No streaks, no scores: missed days are shown plainly, never punished.
+
 ## Food log
 - Tables: `foods` (Open Food Facts products you've used or opened, cached by unique barcode, and foods you made; nutrition per `basis`: per 100 g/ml or per serving, with an optional serving size and label; favourite, last used, use count) and `food_entries` (date, meal, position, amount + unit, and the **totals for that amount** stored on the entry, so editing or deleting a food never changes your log; `food_id` is null for quick adds and once the food is deleted). Both are in the JSON export (version 3; versions 1–2 import without them) and cleared by Reset.
 - Maths are pure in `/src/lib/nutrition.ts` (with tests): units a food can be logged in (`unitsFor`), scaling (`nutrientsFor`), totals, energy split (protein and carbs 4 kcal/g, fat 9), formatting, serving-size parsing, Open Food Facts normalisation (`foodFromOff`: per-100 values when present, else per serving; kJ converted when kcal is missing; first brand), barcode normalisation.
@@ -153,7 +162,7 @@ Appearance:
 
 ## Platform & compliance
 - iOS: HealthKit entitlement, NSHealthShareUsageDescription and NSHealthUpdateUsageDescription with clear human wording, configured through app.config.ts, not by hand-editing native folders.
-- Android: Health Connect permissions (steps, active calories burned, exercise), the required permissions rationale screen/intent, and handling for devices where Health Connect isn't installed (link to install it).
+- Android: Health Connect permissions (exercise sessions, write only), the required permissions rationale screen/intent, and handling for devices where Health Connect isn't installed (link to install it).
 - Health data is never sent anywhere; state this in the permission copy.
 
 ## Engineering rules
@@ -175,7 +184,7 @@ Appearance:
 - `npm run gymlog:check`: imports `gym-log-2026.json` from the repo root (when present) into a test database and prints the Progress numbers per lift; skipped without the file.
 - `node scripts/sample-gymlog.mjs [out.json]`: writes the synthetic sample gym log used by the e2e test and screenshots (`e2e/fixtures/gym-log-sample.json`).
 - `npm run build:preview`: the app as one self-contained page (`dist-preview/plus-ultra.html`) for the private claude.ai preview: scripts, fonts and sql.js inlined (WASM where allowed, asm.js fallback), no service worker.
-- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge screens, the main ones and Progress in the other schemes; needs `dist/` served on port 4173).
+- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge, schedule, calendar and day screens; the main ones, Progress and the calendar in the other schemes; needs `dist/` served on port 4173). `SCREENS_ONLY=schedule` renders just the schedule and calendar screens.
 - `node scripts/make-icons.mjs`: icons and splash from `design/plus-ultra/`. `node scripts/gen-logo.mjs`: regenerates the logo paths.
 - Package installs in this environment: `EXPO_OFFLINE=1 npx expo install <pkg>` (the Expo version API is blocked here).
 
@@ -189,8 +198,8 @@ Appearance:
 - **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) custom colour (Ultraviolet is selectable already, by the owner's choice). Today is hidden behind a feature flag. Progress (workouts) shipped ahead of Phase 4.
 - **Phase 2:** onboarding + body weight (no calorie target).
 - **Phase 3:** food log (Open Food Facts search, barcode scanning, custom foods): **built**. Google sign-in with backup/restore to the user's own Google Drive: **built** (web). Then: the nutrition-label photo scanner behind a paywall (web: Stripe or a merchant of record, checked by a small Vercel function; app stores later via their in-app purchases); launch prep (own domain, privacy policy, Google sign-in review, scanner limits). The paid tier must not be called "Plus Ultra".
-- **Phase 4:** Today dashboard + calories, steps and weight on Progress.
-- **Phase 5:** native iOS/Android builds + Apple Health / Health Connect steps and workout write-back.
+- **Phase 4:** Today dashboard + calories and weight on Progress.
+- **Phase 5:** native iOS/Android builds + optional workout write-back to Apple Health / Health Connect. (Steps are off the plan for now.)
 
 ## Exercise library
 - Hand-authored. The app ships no third-party exercise data, illustrations or photos. You can add custom exercises in the app.
@@ -264,7 +273,7 @@ Phases 1–4 are built, used and tested as a website first. iOS and Android must
 
 ### Health on web
 - The /src/health web implementation returns status `unavailable` (reason: `platform`). Its reads return `null`, and requesting permissions does nothing.
-- Any step UI shows the manual-entry fallback with the note "Automatic step syncing comes with the mobile app." On web, onboarding skips the system permission prompt and shows that note instead. On web, the "add active calories" option and the "write workouts to Health" toggle are hidden.
+- On web, the "write workouts to Health" toggle is hidden and no health permission is ever requested.
 
 ### Web-specific behaviour (all via /src/platform adapters)
 - Haptics: no-op on web.
@@ -307,7 +316,6 @@ Phases 1–4 are built, used and tested as a website first. iOS and Android must
   - Barcode scan with the camera.
   - Rest timer while the screen stays on and when switching apps.
   - Wake lock keeps the screen on during a workout.
-  - Manual step entry and the "comes with the mobile app" note.
 - **Installed PWA** (Add to Home Screen on iOS and Android):
   - Icon, splash and theme colour (the toolbar follows the colour scheme).
   - Standalone mode with no browser chrome.

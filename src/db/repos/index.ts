@@ -4,6 +4,7 @@ import { dataRepo } from './data';
 import { exerciseRepo } from './exercises';
 import { diaryRepo, foodRepo } from './food';
 import { progressRepo } from './progress';
+import { scheduleRepo } from './schedule';
 import { appStateRepo, settingsRepo } from './settings';
 import { templateRepo } from './templates';
 import { workoutRepo } from './workouts';
@@ -20,6 +21,7 @@ export function createRepos(ctx: RepoCtx) {
     progress: progressRepo(ctx),
     foods: foodRepo(ctx),
     diary: diaryRepo(ctx),
+    schedule: scheduleRepo(ctx),
   };
 }
 
