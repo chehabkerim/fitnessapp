@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 
 import { ActionSheet, Button, NumberInput, Screen, SegmentedControl, Text } from '@/components';
 import { useLive, useRepos, type FoodRow } from '@/db';
@@ -43,12 +43,27 @@ function FoodForm({ existing, prefill }: { existing?: FoodRow; prefill: { barcod
   const code = barcode.trim() ? normaliseBarcode(barcode) : null;
   const taken = useLive((r) => (code ? r.foods.byBarcode(code) : undefined), [code]);
   const barcodeError = barcode.trim() && !code ? 'That doesn’t look like a barcode.' : taken && taken.id !== existing?.id ? `This barcode is already ${taken.name}.` : null;
-  const valid = name.trim().length > 0 && kcalValue != null && kcalValue >= 0 && !barcodeError;
+  // What's still needed, shown when Save is pressed (the button is never silently disabled).
+  const missing = [!name.trim() ? 'a name' : null, kcalValue == null || kcalValue < 0 ? 'the calories' : null].filter((x): x is string => !!x);
+  const [tried, setTried] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const problem = missing.length ? `Add ${missing.join(' and ')} to save.` : barcodeError ?? saveError;
   const unitWord = per === '100ml' ? 'ml' : per === '100g' ? 'g' : measure;
   const basisLabel = per === 'serving' ? 'one serving' : `100 ${unitWord}`;
 
   const save = () => {
-    if (!valid) return;
+    Keyboard.dismiss();
+    setTried(true);
+    setSaveError(null);
+    if (missing.length || barcodeError) return;
+    try {
+      saveFood();
+    } catch (e) {
+      setSaveError(`Couldn’t save this food: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const saveFood = () => {
     const basis: NutritionBasis = per === 'serving' ? 'serving' : 'per100';
     const input: FoodInput = {
       barcode: code,
@@ -94,14 +109,27 @@ function FoodForm({ existing, prefill }: { existing?: FoodRow; prefill: { barcod
     );
 
   return (
-    <Screen back title={existing ? 'Edit food' : 'New food'} footer={<FooterBar><Button label="Save food" disabled={!valid} onPress={save} /></FooterBar>}>
+    <Screen back title={existing ? 'Edit food' : 'New food'} footer={
+        <FooterBar>
+          {tried && problem ? (
+            <Text color="danger" style={styles.problem} accessibilityLiveRegion="polite">
+              {problem}
+            </Text>
+          ) : null}
+          <Button label="Save food" onPress={save} />
+        </FooterBar>
+      }
+    >
+      <Text variant="overline" color="muted">
+        Name
+      </Text>
       <TextInput
         value={name}
         onChangeText={setName}
-        placeholder="Food name"
+        placeholder="e.g. Protein bar"
         placeholderTextColor={c.muted}
         accessibilityLabel="Food name"
-        style={[styles.name, { color: c.ink, borderBottomColor: c.line }]}
+        style={[styles.name, { color: c.ink, borderBottomColor: tried && !name.trim() ? c.danger : c.line }]}
       />
       <View style={styles.gap}>
         {field('Brand (optional)', brand, setBrand)}
@@ -186,4 +214,5 @@ const styles = StyleSheet.create({
   section: { marginTop: space.lg, marginBottom: space.xs },
   hint: { marginVertical: space.xs },
   delete: { marginTop: space.xl, alignSelf: 'flex-start' },
+  problem: { marginBottom: space.xs },
 });

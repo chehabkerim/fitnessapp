@@ -60,6 +60,9 @@ test('food log: search, scan, create, quick add, edit, delete, copy yesterday, p
   await expect(page.getByText('Not in Open Food Facts')).toBeVisible();
   await page.getByRole('button', { name: 'Create this food' }).click();
   await expect(page.getByLabel('Barcode (optional)')).toHaveValue('5099999999993');
+  // Save always responds: it says what's missing
+  await page.getByRole('button', { name: 'Save food' }).click();
+  await expect(page.getByText('Add a name and the calories to save.')).toBeVisible();
   await page.getByLabel('Food name').fill('Protein bar');
   await page.getByRole('radio', { name: 'Serving' }).click();
   await page.getByLabel('Calories (kcal)').fill('220');

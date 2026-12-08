@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 
 import { Button, NumberInput, Screen, Text } from '@/components';
 import { useRepos } from '@/db';
@@ -24,8 +24,11 @@ export default function QuickAdd() {
   const [fat, setFat] = useState('');
   const kcalValue = parseDecimal(kcal);
   const valid = kcalValue != null && kcalValue >= 0;
+  const [tried, setTried] = useState(false);
 
   const save = () => {
+    Keyboard.dismiss();
+    setTried(true);
     if (!valid) return;
     repos.diary.quickAdd({ date: params.date ?? toLocalDate(), meal, name, kcal: kcalValue!, protein: parseDecimal(protein), carbs: parseDecimal(carbs), fat: parseDecimal(fat) });
     if (router.canDismiss()) router.dismissTo('/food');
@@ -42,7 +45,17 @@ export default function QuickAdd() {
   );
 
   return (
-    <Screen back title="Quick add" footer={<FooterBar><Button label="Add" disabled={!valid} onPress={save} /></FooterBar>}>
+    <Screen back title="Quick add" footer={
+        <FooterBar>
+          {tried && !valid ? (
+            <Text color="danger" style={styles.problem} accessibilityLiveRegion="polite">
+              Enter the calories to add this.
+            </Text>
+          ) : null}
+          <Button label="Add" onPress={save} />
+        </FooterBar>
+      }
+    >
       <TextInput
         value={name}
         onChangeText={setName}
@@ -72,4 +85,5 @@ const styles = StyleSheet.create({
   numRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 56 },
   num: { width: 120 },
   section: { marginTop: space.lg, marginBottom: space.xs },
+  problem: { marginBottom: space.xs },
 });
