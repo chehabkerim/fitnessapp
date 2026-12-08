@@ -10,7 +10,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).is
 
 const files = walk(dist)
   .map((f) => '/' + relative(dist, f).split('\\').join('/'))
-  .filter((f) => f !== '/sw.js' && f !== '/_headers' && !f.endsWith('.map') && !f.includes('/_sitemap') && !f.startsWith('/(tabs)'))
+  .filter((f) => f !== '/sw.js' && f !== '/_headers' && !f.endsWith('.map') && !f.includes('/_sitemap') && !f.startsWith('/(tabs)') && !/^\/icons\/[a-z]+\//.test(f))
   .sort();
 
 const hash = createHash('sha256');

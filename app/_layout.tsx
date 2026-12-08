@@ -18,7 +18,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DbGate, useLive } from '@/db';
 import { startAutoBackup } from '@/features/backup/service';
-import { applyShellColors, registerServiceWorker } from '@/platform/shell';
+import { applyShellColors, applyShellIcons, registerServiceWorker } from '@/platform/shell';
 import { layout, ThemeProvider, useTheme } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,8 +65,9 @@ export default function RootLayout() {
 
 /** Centred app column (max 560px) on the scheme's background; phone-first. Always dark. */
 function Shell({ children }: { children: React.ReactNode }) {
-  const { c } = useTheme();
+  const { c, colorScheme } = useTheme();
   useEffect(() => applyShellColors(c.bg, c.focus), [c.bg, c.focus]);
+  useEffect(() => applyShellIcons(colorScheme), [colorScheme]);
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <StatusBar style="light" />

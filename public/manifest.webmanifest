@@ -2,6 +2,7 @@
   "name": "Plus Ultra",
   "short_name": "Plus Ultra",
   "description": "A bold, fast, local-first training log.",
+  "id": "/workouts",
   "start_url": "/workouts",
   "scope": "/",
   "display": "standalone",

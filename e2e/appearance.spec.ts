@@ -57,5 +57,11 @@ test('Ultraviolet: black backgrounds, purple main buttons, cyan accent', async (
   expect(await buttonBg(page, 'Start Back & Chest')).toBe('rgb(142, 72, 192)');
   const activeTab = await page.getByRole('tab', { name: 'Train' }).locator('div[dir="auto"]').last().evaluate((el) => getComputedStyle(el).color);
   expect(activeTab).toBe('rgb(46, 230, 255)');
+  // The home-screen icon, tab icon and manifest follow the scheme (phones read them when adding to home screen)
+  const href = (rel: string) => page.locator(`link[rel="${rel}"]`).first().getAttribute('href');
+  expect(await href('apple-touch-icon')).toBe('/icons/ultraviolet/apple-touch-icon.png');
+  expect(await href('icon')).toBe('/icons/ultraviolet/favicon.png');
+  expect(await href('manifest')).toBe('/manifests/ultraviolet.webmanifest');
+  for (const url of ['/icons/ultraviolet/apple-touch-icon.png', '/manifests/ultraviolet.webmanifest']) expect((await page.request.get(url)).status()).toBe(200);
   await ctx.close();
 });

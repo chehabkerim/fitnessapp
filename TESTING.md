@@ -98,6 +98,12 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
 - [ ] **Backup:** Export → Reset → Import brings the food log back.
 
+## App icon per colour scheme
+
+- [ ] In the browser, pick a scheme (Settings → Appearance), then Add to Home Screen: the home-screen icon is that scheme's (e.g. BakuDeku: green "U", orange "LTRA" on black). The browser tab icon follows the scheme straight away.
+- [ ] To change the installed icon: back up to Google Drive, remove the app from the home screen (on iPhone that deletes its data), open the site in the browser, pick the scheme, Add to Home Screen again, then sign in and Restore backup.
+- [ ] Android: Chrome may later offer to update the installed app's icon after you change scheme.
+
 ## Google Drive backup (web)
 
 Your Google account must be a test user in Google Cloud (Google Auth Platform → Audience), and your site's address must be in the web client's Authorized JavaScript origins. Expect a "Google hasn't verified this app" screen: tap Continue.

@@ -1,0 +1,30 @@
+{
+  "name": "Plus Ultra",
+  "short_name": "Plus Ultra",
+  "description": "A bold, fast, local-first training log.",
+  "id": "/workouts",
+  "start_url": "/workouts",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E0E10",
+  "theme_color": "#0E0E10",
+  "icons": [
+    {
+      "src": "/icons/ultraviolet/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/ultraviolet/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/ultraviolet/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

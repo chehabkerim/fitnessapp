@@ -10,6 +10,20 @@ export function applyShellColors(bg: string, focus?: string) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
+/**
+ * Icons for the active colour scheme: the home-screen icon (iOS reads apple-touch-icon, Android the manifest)
+ * and the browser-tab icon. Phones take the icon when the app is added to the home screen, so the scheme picked
+ * then decides the installed icon. Files come from scripts/make-icons.mjs; Neon's are the defaults in +html.tsx.
+ */
+export function applyShellIcons(scheme: string) {
+  if (typeof document === 'undefined') return;
+  const dir = scheme === 'neon' ? '/icons' : `/icons/${scheme}`;
+  const set = (rel: string, href: string) => document.querySelectorAll(`link[rel="${rel}"]`).forEach((l) => l.setAttribute('href', href));
+  set('apple-touch-icon', `${dir}/apple-touch-icon.png`);
+  set('icon', scheme === 'neon' ? '/favicon.png' : `${dir}/favicon.png`);
+  set('manifest', scheme === 'neon' ? '/manifest.webmanifest' : `/manifests/${scheme}.webmanifest`);
+}
+
 export function registerServiceWorker() {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) || process.env.NODE_ENV !== 'production') return;
   const register = () => void navigator.serviceWorker.register('/sw.js').catch(() => {});

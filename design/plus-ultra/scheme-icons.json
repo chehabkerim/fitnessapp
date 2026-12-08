@@ -1,0 +1,8 @@
+{
+  "neon": { "background": "#8E48C0", "u": "#F4F1EA", "ltra": "#39FF14" },
+  "ultraviolet": { "background": "#0E0E10", "u": "#8E48C0", "ltra": "#2EE6FF" },
+  "volt": { "background": "#0E0E10", "u": "#F4F1EA", "ltra": "#E4FF1A" },
+  "mono": { "background": "#0B0B0C", "u": "#FFFFFF", "ltra": "#FFFFFF" },
+  "coral": { "background": "#0E0E10", "u": "#F4F1EA", "ltra": "#FF6B5A" },
+  "bakudeku": { "background": "#0E0E10", "u": "#1FAF72", "ltra": "#FF8A1F" }
+}

@@ -1,1 +1,1 @@
-export { applyShellColors, registerServiceWorker, hasHover } from './shell.web';
+export { applyShellColors, applyShellIcons, registerServiceWorker, hasHover } from './shell.web';
