@@ -17,6 +17,8 @@ export interface SchemeBase {
   muted: string; // secondary text
   figureBody: string;
   accent: string;
+  /** Fill of the main buttons (Start workout, Complete set, Done…) when it differs from the accent. */
+  primary?: string;
 }
 
 const NEUTRAL: Omit<SchemeBase, 'accent'> = {
@@ -38,22 +40,9 @@ export interface SchemeDef {
 
 export const SCHEMES: Record<ColorScheme, SchemeDef> = {
   neon: { name: 'Neon', base: { ...NEUTRAL, accent: '#39FF14' } },
-  // Locked until stage 3 (earned with the first Diamond badge).
-  ultraviolet: {
-    name: 'Ultraviolet',
-    base: {
-      bg: '#0D0A1A',
-      surface: '#17122A',
-      raised: '#221B3A',
-      current: '#1C1633',
-      line: '#2E2645',
-      outline: '#3D3458',
-      ink: '#F2EEFF',
-      muted: '#A39DBF',
-      figureBody: '#2A2440',
-      accent: '#2EE6FF',
-    },
-  },
+  // Cyan accent with purple main buttons, on the same black backgrounds as the other schemes. The purple is
+  // the brand purple (#8E48C0, tokens.ts brand.purple), used here as a UI colour by the owner's choice.
+  ultraviolet: { name: 'Ultraviolet', base: { ...NEUTRAL, accent: '#2EE6FF', primary: '#8E48C0' } },
   volt: { name: 'Volt', base: { ...NEUTRAL, accent: '#E4FF1A' } },
   mono: {
     name: 'Mono',
@@ -73,8 +62,8 @@ export const SCHEMES: Record<ColorScheme, SchemeDef> = {
   coral: { name: 'Coral', base: { ...NEUTRAL, accent: '#FF6B5A' } },
 };
 
-/** Schemes offered in Settings → Appearance (Ultraviolet unlocks in stage 3). */
-export const SELECTABLE_SCHEMES: ColorScheme[] = ['neon', 'volt', 'mono', 'coral'];
+/** Schemes offered in Settings → Appearance. */
+export const SELECTABLE_SCHEMES: ColorScheme[] = ['neon', 'ultraviolet', 'volt', 'mono', 'coral'];
 
 /** Builds the full token object from a scheme's base values. */
 export function buildColors(b: SchemeBase) {
@@ -82,6 +71,8 @@ export function buildColors(b: SchemeBase) {
   // Outlines, rings, icons, progress, the muscle highlight: 3:1 on every surface (and the figure body).
   const accent = accentGraphic(b.accent, [b.bg, b.surface, b.raised, b.figureBody]);
   const on = onAccent(accent);
+  // Main buttons: the accent, or the scheme's own button colour (kept at 3:1 on the backgrounds).
+  const primary = b.primary ? accentGraphic(b.primary, [b.bg, b.surface]) : accent;
 
   return {
     bg: b.bg,
@@ -101,6 +92,8 @@ export function buildColors(b: SchemeBase) {
     accentText: accentInk(b.accent, surfaces),
     // Text and icons on accent fills (primary buttons, the PLUS ULTRA banner, ticks).
     onAccent: on,
+    primary,
+    onPrimary: b.primary ? onAccent(primary) : on,
     tick: accent,
     onTick: on,
     danger: '#FF7A6B',

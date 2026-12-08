@@ -14,7 +14,7 @@ const ThemeContext = createContext<ThemeValue | null>(null);
 
 /**
  * Always dark: the OS light/dark setting is ignored. Neon until the stored scheme loads; switching applies
- * instantly. A scheme that isn't selectable (Ultraviolet before it unlocks, or an unknown value from a
+ * instantly. A scheme that isn't selectable (an unknown value from a
  * hand-edited import) falls back to Neon.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {

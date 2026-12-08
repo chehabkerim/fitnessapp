@@ -14,7 +14,7 @@ test('colour schemes apply instantly and persist; the app stays dark', async () 
   await page.getByRole('tab', { name: 'Settings' }).click();
 
   await expect(page.getByRole('radio', { name: 'Neon colour scheme, selected' })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /colour scheme/ })).toHaveCount(4); // Ultraviolet unlocks later
+  await expect(page.getByRole('radio', { name: /colour scheme/ })).toHaveCount(5);
   await expect(page.getByText('Plus Ultra is dark by design, so your colour always pops.')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Light', exact: true })).toHaveCount(0); // no light mode
   expect(await themeColor(page)).toBe('#0E0E10');
@@ -43,5 +43,19 @@ test('ignores the phone’s light setting', async () => {
   const page = await openApp(ctx);
   expect(await pageBg(page)).toBe('rgb(14, 14, 16)');
   expect(await themeColor(page)).toBe('#0E0E10');
+  await ctx.close();
+});
+
+test('Ultraviolet: black backgrounds, purple main buttons, cyan accent', async () => {
+  const ctx = await launch(newProfileDir());
+  const page = await openApp(ctx);
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: /^Ultraviolet colour scheme/ }).click();
+  await expect.poll(() => pageBg(page)).toBe('rgb(14, 14, 16)'); // same black as Neon
+  await expect.poll(() => themeColor(page)).toBe('#0E0E10');
+  await page.getByRole('tab', { name: 'Train' }).click();
+  expect(await buttonBg(page, 'Start Back & Chest')).toBe('rgb(142, 72, 192)');
+  const activeTab = await page.getByRole('tab', { name: 'Train' }).locator('div[dir="auto"]').last().evaluate((el) => getComputedStyle(el).color);
+  expect(activeTab).toBe('rgb(46, 230, 255)');
   await ctx.close();
 });

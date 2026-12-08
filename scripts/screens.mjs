@@ -1,6 +1,6 @@
 // Renders the Plus Ultra screens at 390px into design/plus-ultra/built/: every screen in Neon, and the main
 // screens in the other colour schemes. Needs `npm run build:web` and dist/ served on port 4173.
-// Usage: node scripts/screens.mjs [Neon Volt Mono Coral]
+// Usage: node scripts/screens.mjs [Neon Ultraviolet Volt Mono Coral]
 // Builds a realistic history with Playwright's clock, then captures on a touch device (keypad, no hover).
 // Usage: npm run build:web && node scripts/serve.mjs 4173 & node scripts/ignite-screens.mjs
 import { chromium } from '@playwright/test';
@@ -312,7 +312,7 @@ async function food(scheme) {
   await close(ctx);
 }
 
-const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Volt', 'Mono', 'Coral'];
+const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Ultraviolet', 'Volt', 'Mono', 'Coral'];
 for (const scheme of schemes) {
   const profile = mkdtempSync(join(tmpdir(), `screens-${scheme}-`));
   await history(profile, scheme);

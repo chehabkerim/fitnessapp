@@ -36,7 +36,7 @@ export function SchemePicker({ value, onChange }: { value: ColorScheme; onChange
                 <View style={[styles.dot, { backgroundColor: t.accent }]} />
                 <View style={[styles.bar, { backgroundColor: t.accent }]} />
               </View>
-              <View style={[styles.button, { backgroundColor: t.accent }]} />
+              <View style={[styles.button, { backgroundColor: t.primary }]} />
               {selected && (
                 <View style={[styles.check, { backgroundColor: t.accent }]}>
                   <Icon name="check" size={12} color={t.onAccent} strokeWidth={3} />
@@ -57,7 +57,7 @@ export function SchemePicker({ value, onChange }: { value: ColorScheme; onChange
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: space.xs },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', rowGap: space.xs, columnGap: space.xs },
   card: { flexBasis: '31.5%', borderRadius: radius.md, padding: space.xs, gap: space.xxs },
   preview: { height: 76, borderRadius: radius.sm, borderWidth: 1, padding: space.xs, gap: space.xs, justifyContent: 'space-between' },
   mini: { flex: 1, borderRadius: 6, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
