@@ -265,11 +265,59 @@ async function progress(scheme) {
   await close(ctx);
 }
 
+/** The food log, filled with your own foods and quick adds (no Open Food Facts needed). */
+async function food(scheme) {
+  const ctx = await context(mkdtempSync(join(tmpdir(), `screens-food-${scheme}-`)), { touch: false });
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/settings`);
+  if (scheme !== 'Neon') await p.getByRole('radio', { name: new RegExp(`^${scheme} colour scheme`) }).click();
+  await p.getByRole('tab', { name: 'Food' }).click();
+  const newFood = async (meal, name, per, kcal, protein, carbs, fat, serving) => {
+    await p.getByRole('button', { name: `Add food to ${meal}` }).click();
+    await p.getByRole('button', { name: 'New food' }).click();
+    await p.getByLabel('Food name').fill(name);
+    if (per) await p.getByRole('radio', { name: per }).click();
+    await p.getByLabel('Calories (kcal)').fill(kcal);
+    await p.getByLabel('Protein (g)').fill(protein);
+    await p.getByLabel('Carbs (g)').fill(carbs);
+    await p.getByLabel('Fat (g)').fill(fat);
+    if (serving) await p.getByLabel('Serving size (g)').fill(serving);
+    await p.getByRole('button', { name: 'Save food' }).click();
+    await p.getByRole('button', { name: `Add to ${meal}` }).click();
+    await p.getByText(name).first().waitFor();
+  };
+  await newFood('Breakfast', 'Porridge oats', null, '375', '13', '60', '7.5', '40');
+  await newFood('Breakfast', 'Greek yoghurt', null, '97', '9', '3.6', '5', '150');
+  await newFood('Lunch', 'Chicken wrap', 'Serving', '480', '34', '45', '16');
+  await p.getByRole('button', { name: 'Add food to Dinner' }).click();
+  await p.getByRole('button', { name: 'Quick add' }).click();
+  await p.getByLabel('Name (optional)').fill('Pasta out');
+  await p.getByLabel('Calories (kcal)').fill('820');
+  await p.getByRole('button', { name: 'Add', exact: true }).click();
+  await p.getByText('Pasta out').waitFor();
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: join(OUT, `15-food-${scheme.toLowerCase()}.png`) });
+  if (scheme === 'Neon') {
+    await p.getByRole('button', { name: /^Porridge oats,/ }).click();
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: join(OUT, '16-food-item-neon.png') });
+    await p.goBack();
+    await p.getByRole('button', { name: 'Add food to Snacks' }).click();
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: join(OUT, '17-food-add-neon.png') });
+    await p.getByRole('button', { name: 'Scan barcode' }).click();
+    await p.waitForTimeout(800);
+    await p.screenshot({ path: join(OUT, '18-food-scan-neon.png') });
+  }
+  await close(ctx);
+}
+
 const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Volt', 'Mono', 'Coral'];
 for (const scheme of schemes) {
   const profile = mkdtempSync(join(tmpdir(), `screens-${scheme}-`));
   await history(profile, scheme);
   await capture(profile, scheme);
   await progress(scheme);
+  await food(scheme);
   console.log(`captured ${scheme}`);
 }

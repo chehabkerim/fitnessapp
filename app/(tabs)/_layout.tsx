@@ -14,11 +14,12 @@ import { fonts, layout, space, useTheme } from '@/theme';
 type Href = '/' | '/food' | '/progress' | '/workouts' | '/history' | '/exercises' | '/settings';
 const TABS: { name: string; href: Href; label: string; icon: IconName; visible: boolean }[] = [
   { name: 'index', href: '/', label: 'Today', icon: 'today', visible: FEATURES.today },
-  { name: 'food', href: '/food', label: 'Food', icon: 'food', visible: FEATURES.food },
   { name: 'workouts', href: '/workouts', label: 'Train', icon: 'train', visible: true },
+  { name: 'food', href: '/food', label: 'Food', icon: 'food', visible: FEATURES.food },
   { name: 'history', href: '/history', label: 'History', icon: 'history', visible: true },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress', visible: FEATURES.progress },
-  { name: 'exercises', href: '/exercises', label: 'Exercises', icon: 'list', visible: true },
+  // The exercise library opens from Train (five labelled tabs is the most that fits a phone).
+  { name: 'exercises', href: '/exercises', label: 'Exercises', icon: 'list', visible: false },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings', visible: true },
 ];
 

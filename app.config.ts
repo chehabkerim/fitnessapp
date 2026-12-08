@@ -40,6 +40,14 @@ const config: ExpoConfig = {
     'expo-font',
     'expo-sqlite',
     ['expo-notifications', { color: '#39FF14' }],
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'Plus Ultra uses the camera only to scan food barcodes. Nothing is recorded or sent anywhere.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 };

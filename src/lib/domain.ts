@@ -25,6 +25,20 @@ export type Direction = (typeof DIRECTIONS)[number];
 /** Muscle groups for the Progress picker, derived from an exercise's first primary muscle. */
 export const MUSCLE_GROUPS = ['Chest', 'Back', 'Shoulders', 'Triceps', 'Biceps', 'Legs', 'Core', 'Other'] as const;
 export type MuscleGroup = (typeof MUSCLE_GROUPS)[number];
+// Food log
+export const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'] as const;
+export type Meal = (typeof MEALS)[number];
+export const MEAL_LABELS: Record<Meal, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' };
+export const FOOD_SOURCES = ['off', 'custom'] as const; // Open Food Facts, or made in the app
+export type FoodSource = (typeof FOOD_SOURCES)[number];
+/** What a food's nutrition values are given per: 100 g/ml, or one serving. */
+export const NUTRITION_BASES = ['per100', 'serving'] as const;
+export type NutritionBasis = (typeof NUTRITION_BASES)[number];
+/** Quantity units: grams or millilitres (the food's measure), or servings. */
+export const FOOD_UNITS = ['g', 'ml', 'serving'] as const;
+export type FoodUnit = (typeof FOOD_UNITS)[number];
+export type MeasureUnit = Exclude<FoodUnit, 'serving'>;
+
 export type ThemePref = 'system' | 'light' | 'dark';
 /** Colour schemes (Settings → Appearance). Purple stays the action colour in every scheme. */
 export const COLOR_SCHEMES = ['neon', 'ultraviolet', 'volt', 'mono', 'coral'] as const;

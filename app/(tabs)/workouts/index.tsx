@@ -140,7 +140,10 @@ export default function Train() {
         </Card>
       ))}
 
-      <Button label="Start an empty workout" kind="link" onPress={() => start({ kind: 'empty' })} style={styles.empty} />
+      <View style={styles.links}>
+        <Button label="Start an empty workout" kind="link" onPress={() => start({ kind: 'empty' })} />
+        <Button label="Exercise library" kind="link" onPress={() => router.push('/exercises')} />
+      </View>
 
       <View style={styles.stats}>
         <Card style={styles.stat} accessible accessibilityLabel={`${formatVolumeIn(week.volume, units)} ${unitLabel(units)} lifted this week`}>
@@ -168,6 +171,7 @@ export default function Train() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm, marginVertical: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   header: { flexDirection: 'row', alignItems: 'flex-end', marginTop: space.xl, marginBottom: space.md },
   weekCount: { alignItems: 'flex-end', paddingBottom: 6 },
@@ -181,7 +185,6 @@ const styles = StyleSheet.create({
   names: { marginTop: space.xs, marginBottom: space.sm, lineHeight: 20 },
   compact: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   compactName: { fontFamily: fonts.cond800i, fontSize: 30, lineHeight: 32, textTransform: 'uppercase' },
-  empty: { alignSelf: 'center', marginVertical: space.md },
   stats: { flexDirection: 'row', gap: space.sm },
   stat: { flex: 1, gap: 2, borderRadius: radius.card },
   statValue: { fontFamily: fonts.cond800i, fontSize: 40, lineHeight: 42 },

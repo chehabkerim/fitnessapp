@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
-import { COLOR_SCHEMES, DIRECTIONS, EQUIPMENT, LOAD_MODES, LOG_TYPES, type Muscle } from '../lib/domain';
+import { COLOR_SCHEMES, DIRECTIONS, EQUIPMENT, FOOD_SOURCES, FOOD_UNITS, LOAD_MODES, LOG_TYPES, MEALS, NUTRITION_BASES, type Muscle } from '../lib/domain';
 
 // Timestamps are epoch ms; dates are local YYYY-MM-DD; weights are kg.
 const now = sql`(unixepoch('subsec') * 1000)`;
@@ -152,6 +152,59 @@ export const badgesEarned = sqliteTable('badges_earned', {
   workoutId: integer('workout_id').references(() => workouts.id, { onDelete: 'set null' }),
 });
 
+/**
+ * Foods: from Open Food Facts (cached once used, keyed by barcode) or made in the app. Nutrition is per the
+ * basis: per 100 g/ml, or per serving. A serving's size (in the food's measure) is optional.
+ */
+export const foods = sqliteTable(
+  'foods',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    source: text('source', { enum: FOOD_SOURCES }).notNull(),
+    barcode: text('barcode'),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    basis: text('basis', { enum: NUTRITION_BASES }).notNull().default('per100'),
+    measure: text('measure', { enum: ['g', 'ml'] }).notNull().default('g'),
+    servingSize: real('serving_size'), // in the measure (g or ml); null: unknown
+    servingLabel: text('serving_label'), // "1 bar", "30 g"
+    kcal: real('kcal').notNull(),
+    protein: real('protein'),
+    carbs: real('carbs'),
+    fat: real('fat'),
+    isFavourite: integer('is_favourite', { mode: 'boolean' }).notNull().default(false),
+    lastUsedAt: integer('last_used_at'),
+    useCount: integer('use_count').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('foods_barcode_uq').on(t.barcode), index('foods_last_used_idx').on(t.lastUsedAt)],
+);
+
+/**
+ * Food log entries. Nutrition is stored as totals for the amount eaten, so editing or deleting a food never
+ * changes what you logged. food_id is null for quick adds and once the food is deleted.
+ */
+export const foodEntries = sqliteTable(
+  'food_entries',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    date: text('date').notNull(),
+    meal: text('meal', { enum: MEALS }).notNull(),
+    position: integer('position').notNull(),
+    foodId: integer('food_id').references(() => foods.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    amount: real('amount').notNull(),
+    unit: text('unit', { enum: FOOD_UNITS }).notNull(),
+    kcal: real('kcal').notNull(),
+    protein: real('protein'),
+    carbs: real('carbs'),
+    fat: real('fat'),
+    ...timestamps,
+  },
+  (t) => [index('food_entries_date_idx').on(t.date, t.meal, t.position), index('food_entries_food_idx').on(t.foodId)],
+);
+
 export type SettingsRow = typeof settings.$inferSelect;
 export type AppStateRow = typeof appState.$inferSelect;
 export type ExerciseRow = typeof exercises.$inferSelect;
@@ -161,6 +214,8 @@ export type WorkoutRow = typeof workouts.$inferSelect;
 export type WorkoutExerciseRow = typeof workoutExercises.$inferSelect;
 export type SetRow = typeof sets.$inferSelect;
 export type BadgeEarnedRow = typeof badgesEarned.$inferSelect;
+export type FoodRow = typeof foods.$inferSelect;
+export type FoodEntryRow = typeof foodEntries.$inferSelect;
 
 /** Tables in dependency order (export/import/reset). */
 export const TABLES_IN_ORDER = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets'] as const;

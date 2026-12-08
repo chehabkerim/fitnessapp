@@ -1,7 +1,7 @@
 # Plus Ultra — Fitness Tracker (iOS + Android)
 
 ## Product
-"Plus Ultra" is a personal fitness tracker for calories/food, steps, workouts, and body weight. Steps and active energy are read automatically from Apple Health (iOS) and Health Connect (Android). Single user, local-first, no accounts or backend in v1. It should feel bold and fast: a dark, high-contrast training tool that is quick to use at the gym, not a gamified app.
+"Plus Ultra" is a personal fitness tracker for calories/food, steps, workouts, and body weight. Steps and active energy are read automatically from Apple Health (iOS) and Health Connect (Android). Local-first, no accounts or backend yet (planned: optional Google sign-in with backup to the user's own Google Drive, then public release). **The app logs; it never plans:** no calorie targets, goals or diet advice. It should feel bold and fast: a dark, high-contrast training tool that is quick to use at the gym, not a gamified app.
 - Name: "Plus Ultra" is used in app.config (name), the web manifest (`name` and `short_name`), the HTML `<title>`, the splash screen and Settings → About. The name is the only reference: no My Hero Academia artwork, characters, logos, fonts or colour schemes.
 - "PLUS ULTRA" also names the personal-record moment: the PR banner (accent fill, onAccent text: bolt + "New personal record", "PLUS ULTRA" huge, record type and value), the PR badge on a set row, and the records card on the Workout complete screen. A strong haptic plays (vibrate on Android web). Beyond the name and these, the phrase appears nowhere else (badges: only the Plus Ultra category, stage 2).
 
@@ -15,15 +15,15 @@
 - Local storage: Drizzle ORM over SQLite, behind a repository layer in /src/db. Native uses expo-sqlite; web uses sql.js with IndexedDB persistence (see "Web first → Storage").
 - Charts: react-native-svg, with d3-scale + d3-shape for scales and paths (Progress). The d3 family got mass patch releases on 2026-11-03, so d3-scale 4.0.2 / d3-shape 3.2.0 are pinned exactly and their d3 dependencies pinned through `overrides` in package.json; review before bumping. victory-native (Skia) stays out: on web, Skia loads CanvasKit, a 7.2 MB wasm file (2.9 MB gzipped).
 - Fonts: @expo-google-fonts/barlow-condensed and @expo-google-fonts/barlow
-- Barcode scanning: expo-camera (on web it uses its bundled barcode-detector polyfill, which needs HTTPS and camera permission)
-- Food data: Open Food Facts public API (search + barcode lookup), results cached locally
+- Barcode scanning: expo-camera 57.0.x (camera permission text in app.config.ts). On the web it uses the browser's BarcodeDetector where there is one (Chrome on Android) and otherwise the barcode-detector polyfill (`barcode-detector` 3.2.5, pinned and listed directly so we can configure it). The polyfill's zxing WASM would load from a CDN by default; `src/platform/barcode.web.ts` points it at `public/zxing_reader.wasm` (copied by `scripts/copy-wasm.mjs`, precached), so scanning works offline with no third-party request. Needs HTTPS and camera permission.
+- Food data: Open Food Facts public API, through `src/platform/foodApi.ts` (requests and response parsing are pure in `src/lib/off.ts`, with tests): product by barcode (`/api/v2/product/<code>.json`, trying the EAN-13/UPC-A twin), full-text search (search.openfoodfacts.org, falling back to the legacy `/cgi/search.pl`). Only products you log or open are saved (in `foods`, by barcode). Search runs on Enter / the button, not per keystroke (Open Food Facts rate-limits searches). Native requests send `User-Agent: PlusUltra/<version>`; browsers can't set it. The parsing follows Open Food Facts' documented format but hadn't yet been checked against the live API when written: this cloud environment blocked it (the "fitnessapp" cloud environment allows it).
 - Before installing any package, check its current docs and compatibility with our Expo SDK version. If a library above is deprecated or incompatible, tell me and propose the replacement instead of silently swapping.
 - No other dependencies without asking me first
 
 ## Core features (v1)
-1. Onboarding: name, sex, age, height, weight, activity level, goal (lose / maintain / gain), units (metric/imperial). Daily calorie target via Mifflin-St Jeor × activity multiplier ± goal adjustment. Then a health-permissions screen explaining in plain language why we need step and activity data, before triggering the system prompt.
-2. Today dashboard: calorie ring (eaten vs target, optionally adding active calories burned from health data), macro bars, steps vs daily goal (live from health data, refreshed on app foreground and pull-to-refresh), today's workout summary, quick-add buttons.
-3. Food log: meals (breakfast, lunch, dinner, snacks); Open Food Facts search; barcode scan; custom foods; serving size editing; recents and favourites; copy yesterday's meal.
+1. Onboarding: units, then a health-permissions screen explaining in plain language why we need step and activity data, before triggering the system prompt. No calorie target or goal questions.
+2. Today dashboard: calories and macros eaten (no target), steps (live from health data, refreshed on app foreground and pull-to-refresh), today's workout summary, quick-add buttons.
+3. Food log (built, see "Food log"): meals (breakfast, lunch, dinner, snacks); Open Food Facts search; barcode scan; custom foods; serving size editing; recents and favourites; copy yesterday's meal; quick add. Planned next: a nutrition-label photo scanner (paid, see Roadmap).
 4. Steps: synced automatically; daily goal; week/month history chart. If permission is denied or unavailable, show a clear state explaining how to enable it in Settings, with manual entry as a fallback.
 5. Workouts: a hand-authored exercise library (see "Exercise library"), log sets × reps × weight, templates, rest timer (with haptics and a local notification if backgrounded), personal records per exercise, estimated calories burned. Optionally write completed workouts to Apple Health / Health Connect (user toggle).
 6. Body: weight log with 7-day moving average trend; optional measurements.
@@ -102,7 +102,7 @@ Appearance:
 ### Shape, motion, navigation
 - Radii: cards 20–22px, buttons 14–18px, rows 12px. Primary buttons are ≥ 64px tall (Complete set 68px). All tap targets are ≥ 48px.
 - Motion: 120–200ms, a slight spring when a set completes, and the PR banner slides in. Strong haptic on set complete and PR (native); `navigator.vibrate` on Android web.
-- Tabs: Train, History, Progress, Exercises, Settings (icon + uppercase label, active in accent). Today and Food stay behind flags in `src/config/features.ts` until their phases.
+- Tabs: Train, Food, History, Progress, Settings (icon + uppercase label, active in accent). Five labelled tabs is the most that fits a phone, so the exercise library opens from Train ("Exercise library"); its route stays under the tabs with a hidden trigger. Today stays behind its flag in `src/config/features.ts`.
 - The active workout is a focus mode, one exercise at a time:
   - Swipe, the progress dashes, or ← / → on desktop move between exercises.
   - After an exercise's last set, it advances when rest ends.
@@ -126,6 +126,13 @@ Appearance:
 - Hidden tool: tap the version line in Settings → About five times, then "Import gym log (JSON)". Input: `{ units, sessions: [{ date, day, note, exercises: [{ done, pr, raw, variants: [{ name, weight_kg, reps }] }] }] }`.
 - `planGymLog` (`/src/lib/progress/gymlog.ts`) plans; `importGymLog` (`src/db/repos/progress.ts`) writes in one transaction. Each session becomes a finished workout (local 18:00, no duration; `import_key` = `gym-log:<date>:<n>`, unique, so re-running skips what's there). Each variant is a set; variants without a weight are skipped; `done: false` keeps the sets as planned (not completed); `pr` and `done` are kept in `workout_exercises.logged_pr` / `logged_done` for history only (PRs are always detected). `raw` goes to the exercise notes, `note` to the workout notes, `day` to the name (unless it's a weekday).
 - Names map to canonical exercises (`/src/lib/progress/canonical.ts`, case-insensitive prefix with exclusions; seeded exercises are reused by slug). Unmatched names become their own exercise (slug `log:<name>`, `direction: lower` when the name says "assisted"). Badges are backfilled silently afterwards.
+
+## Food log
+- Tables: `foods` (Open Food Facts products you've used or opened, cached by unique barcode, and foods you made; nutrition per `basis`: per 100 g/ml or per serving, with an optional serving size and label; favourite, last used, use count) and `food_entries` (date, meal, position, amount + unit, and the **totals for that amount** stored on the entry, so editing or deleting a food never changes your log; `food_id` is null for quick adds and once the food is deleted). Both are in the JSON export (version 3; versions 1–2 import without them) and cleared by Reset.
+- Maths are pure in `/src/lib/nutrition.ts` (with tests): units a food can be logged in (`unitsFor`), scaling (`nutrientsFor`), totals, energy split (protein and carbs 4 kcal/g, fat 9), formatting, serving-size parsing, Open Food Facts normalisation (`foodFromOff`: per-100 values when present, else per serving; kJ converted when kcal is missing; first brand), barcode normalisation.
+- Repositories: `repos.foods` (recents, favourites, mine, local search, saveFromOff, create/update/remove, setFavourite) and `repos.diary` (day by meal with totals, add, quickAdd, update amount/unit/meal, remove, copyMeal from yesterday, hasMeal).
+- Screens: the Food tab (day switcher, totals with macro bars, the four meals, Add food and "Copy yesterday"), `/food/add` (your foods filter as you type; Open Food Facts on Enter; Scan / Quick add / New food; Recent / Favourites / My foods), `/food/item` (log or edit: live kcal and macros, amount and unit, meal, favourite, edit food, delete entry), `/food/edit` (create or edit a food from a label; barcode optional and unique), `/food/quick`, `/food/scan` (camera + typed barcode; saved foods first, then Open Food Facts; not found or missing nutrition → create it with the barcode filled in; offline explained).
+- No targets anywhere: totals show what was eaten, never what's "left".
 
 ## Platform & compliance
 - iOS: HealthKit entitlement, NSHealthShareUsageDescription and NSHealthUpdateUsageDescription with clear human wording, configured through app.config.ts, not by hand-editing native folders.
@@ -162,9 +169,9 @@ Appearance:
 - Web accessibility state uses RN's `aria-*` props (`aria-checked`, `aria-selected`); `accessibilityState` alone doesn't reach the DOM in react-native-web. Elements that must be skipped by Tab use `tabIndex={-1}`.
 
 ## Roadmap
-- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) the Ultraviolet unlock and custom colour. Today and Food are hidden behind feature flags. Progress (workouts) shipped ahead of Phase 4.
-- **Phase 2:** onboarding + calorie target + body weight.
-- **Phase 3:** food log (Open Food Facts search, barcode scanning, custom foods).
+- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) the Ultraviolet unlock and custom colour. Today is hidden behind a feature flag. Progress (workouts) shipped ahead of Phase 4.
+- **Phase 2:** onboarding + body weight (no calorie target).
+- **Phase 3:** food log (Open Food Facts search, barcode scanning, custom foods): **built**. Then, in order: Google sign-in with automatic backup/restore to the user's own Google Drive (no server or database of our own); the nutrition-label photo scanner behind a paywall (web: Stripe or a merchant of record, checked by a small Vercel function; app stores later via their in-app purchases); launch prep (own domain, privacy policy, Google sign-in review, scanner limits). The paid tier must not be called "Plus Ultra".
 - **Phase 4:** Today dashboard + calories, steps and weight on Progress.
 - **Phase 5:** native iOS/Android builds + Apple Health / Health Connect steps and workout write-back.
 

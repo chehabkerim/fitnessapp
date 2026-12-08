@@ -1,16 +1,16 @@
-import { appState, badgesEarned, exercises, sets, settings, templateExercises, templates, workoutExercises, workouts } from '../schema';
+import { appState, badgesEarned, exercises, foodEntries, foods, sets, settings, templateExercises, templates, workoutExercises, workouts } from '../schema';
 import { ensureSeed } from '../seed';
 import { backfillBadges } from './badges';
 import type { RepoCtx } from './context';
 
-const TABLES = { settings, app_state: appState, exercises, templates, template_exercises: templateExercises, workouts, workout_exercises: workoutExercises, sets, badges_earned: badgesEarned } as const;
+const TABLES = { settings, app_state: appState, exercises, templates, template_exercises: templateExercises, workouts, workout_exercises: workoutExercises, sets, badges_earned: badgesEarned, foods, food_entries: foodEntries } as const;
 type TableName = keyof typeof TABLES;
-const ORDER: TableName[] = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets', 'badges_earned'];
+const ORDER: TableName[] = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets', 'badges_earned', 'foods', 'food_entries'];
 /** Tables added after version 1; older exports without them import as empty. */
-const OPTIONAL: TableName[] = ['badges_earned'];
+const OPTIONAL: TableName[] = ['badges_earned', 'foods', 'food_entries'];
 
 export const EXPORT_FORMAT = 'plus-ultra';
-export const EXPORT_VERSION = 2;
+export const EXPORT_VERSION = 3; // 3: foods and the food log
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;

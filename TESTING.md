@@ -83,6 +83,21 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Switch colour scheme: charts, pills and the underline follow the accent. Units → lb: all Progress weights convert.
 - [ ] Desktop: the gym log check prints the per-lift numbers: put `gym-log-2026.json` in the repo root and run `npm run gymlog:check`.
 
+## Food log
+
+- [ ] **Tabs:** Train, Food, History, Progress, Settings. The exercise library opens from Train ("Exercise library") and its back arrow returns to Train.
+- [ ] **Empty day:** Food shows 0 kcal and "Nothing logged yet today." No targets or "remaining" anywhere.
+- [ ] **Search:** Add food → type a product name and press Enter (or "Search Open Food Facts"). Results show brand and kcal per 100 g / per serving. Pick one: the amount screen shows live calories and macros; switch Servings ↔ Grams and the amount converts.
+- [ ] **Barcode:** Add food → Scan barcode → allow the camera → point it at a product. It opens the product straight away. Try one Open Food Facts doesn't know: "Not in Open Food Facts" → Create this food, with the barcode filled in. Scan it again later: it's found instantly, even offline.
+- [ ] **iPhone Safari / installed app:** scanning works there too (it uses the app's own barcode decoder). Desktop without a camera: type the barcode instead.
+- [ ] **Your own food:** New food → name, per 100 g / 100 ml / serving, calories and macros from the label, optional serving size. It appears under My foods.
+- [ ] **Quick add:** calories (macros optional) without a food.
+- [ ] **Edit / delete:** tap an entry to change the amount or meal, or delete it. Editing or deleting a food doesn't change what you already logged.
+- [ ] **Favourites and recents:** toggle Favourite on a food; recents fill as you log.
+- [ ] **Copy yesterday:** on an empty meal, "Copy yesterday" appears when yesterday had that meal.
+- [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
+- [ ] **Backup:** Export → Reset → Import brings the food log back.
+
 ## Still required from earlier phases
 
 - [ ] Kill test: log a set, immediately swipe the app away in the app switcher, reopen: the set is there. Repeat while typing in a set with the keypad.

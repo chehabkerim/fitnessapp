@@ -42,6 +42,7 @@ yarn-error.*
 
 # generated
 public/sql-wasm.wasm
+public/zxing_reader.wasm
 test-results/
 playwright-report/
 dist-preview/

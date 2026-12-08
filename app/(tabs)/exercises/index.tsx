@@ -18,7 +18,7 @@ export default function Exercises() {
   const empty = groups.every((g) => g.exercises.length === 0);
 
   return (
-    <Screen title="Exercises" inTabs right={<Button label="New exercise" icon="plus" kind="ghost" compact onPress={() => router.push('/exercise/edit')} />}>
+    <Screen title="Exercises" inTabs back right={<Button label="New exercise" icon="plus" kind="ghost" compact onPress={() => router.push('/exercise/edit')} />}>
       <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.line }]}>
         <Icon name="search" size={20} color={c.muted} />
         <TextInput value={q} onChangeText={setQ} placeholder="Search exercises" placeholderTextColor={c.muted} accessibilityLabel="Search exercises" style={[styles.input, { color: c.ink }]} autoCorrect={false} />

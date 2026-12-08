@@ -2,6 +2,7 @@ import { badgeRepo } from './badges';
 import type { RepoCtx } from './context';
 import { dataRepo } from './data';
 import { exerciseRepo } from './exercises';
+import { diaryRepo, foodRepo } from './food';
 import { progressRepo } from './progress';
 import { appStateRepo, settingsRepo } from './settings';
 import { templateRepo } from './templates';
@@ -17,6 +18,8 @@ export function createRepos(ctx: RepoCtx) {
     data: dataRepo(ctx),
     badges: badgeRepo(ctx),
     progress: progressRepo(ctx),
+    foods: foodRepo(ctx),
+    diary: diaryRepo(ctx),
   };
 }
 
@@ -28,4 +31,5 @@ export type { LibraryGroup, ExerciseInput } from './exercises';
 export type { TemplateDetail, TemplateItemInput } from './templates';
 export type { BadgeOverview } from './badges';
 export type { GymLogImportResult } from './progress';
+export { FoodUnitError, type DayLog, type MealLog } from './food';
 export { validateExport, ImportError, EXPORT_FORMAT, EXPORT_VERSION, type ExportFile } from './data';
