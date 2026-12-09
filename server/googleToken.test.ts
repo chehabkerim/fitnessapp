@@ -63,7 +63,9 @@ describe('token helper', () => {
 
   it('refuses a grant without the Drive app folder, and failed exchanges', async () => {
     expect((await handleTokenRequest(post({ action: 'exchange', code: 'c' }), env, fakeGoogle({ json: { access_token: 'a', refresh_token: 'r', scope: 'openid' } }).f)).body).toEqual({ error: 'scope' });
-    expect((await handleTokenRequest(post({ action: 'exchange', code: 'c' }), env, fakeGoogle({ ok: false, status: 400, json: { error: 'invalid_grant' } }).f)).status).toBe(400);
+    expect((await handleTokenRequest(post({ action: 'exchange', code: 'c' }), env, fakeGoogle({ ok: false, status: 400, json: { error: 'invalid_grant' } }).f)).body).toEqual({ error: 'exchange_failed', detail: 'invalid_grant' });
+    // Only Google's short error code is passed on, never other text.
+    expect((await handleTokenRequest(post({ action: 'exchange', code: 'c' }), env, fakeGoogle({ ok: false, status: 401, json: { error: 'Bad: <script>' } }).f)).body).toEqual({ error: 'exchange_failed', detail: 'http_401' });
     expect((await handleTokenRequest(post({ action: 'exchange' }), env, fakeGoogle().f)).status).toBe(400);
   });
 

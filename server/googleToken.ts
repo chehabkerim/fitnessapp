@@ -71,11 +71,14 @@ const str = (v: unknown, max = 4096) => (typeof v === 'string' && v.length > 0 &
 
 type TokenJson = { access_token?: string; expires_in?: number; refresh_token?: string; scope?: string; error?: string };
 
-async function google(f: Fetch, url: string, fields: Record<string, string>): Promise<{ ok: boolean; json: TokenJson }> {
+async function google(f: Fetch, url: string, fields: Record<string, string>): Promise<{ ok: boolean; status: number; json: TokenJson }> {
   const res = await f(url, { method: 'POST', headers: FORM, body: form(fields) });
   const json = ((await res.json().catch(() => ({}))) ?? {}) as TokenJson;
-  return { ok: res.ok, json };
+  return { ok: res.ok, status: res.status, json };
 }
+
+/** Google's error code (e.g. invalid_client), safe to show: it never contains a token or the secret. */
+const reason = (r: { status: number; json: TokenJson }) => (typeof r.json.error === 'string' && /^[a-z_]{1,40}$/.test(r.json.error) ? r.json.error : `http_${r.status}`);
 
 export async function handleTokenRequest(req: HelperRequest, env: HelperEnv, f: Fetch): Promise<HelperResult> {
   const secret = env.clientSecret?.trim() || null;
@@ -101,7 +104,7 @@ export async function handleTokenRequest(req: HelperRequest, env: HelperEnv, f: 
         const code = str(body.code);
         if (!code) return { status: 400, body: { error: 'bad_request' } };
         const r = await google(f, TOKEN_URL, { ...auth, code, grant_type: 'authorization_code', redirect_uri: 'postmessage' });
-        if (!r.ok || !r.json.access_token) return { status: 400, body: { error: 'exchange_failed' } };
+        if (!r.ok || !r.json.access_token) return { status: 400, body: { error: 'exchange_failed', detail: reason(r) } };
         const scopes = (r.json.scope ?? '').split(' ');
         if (!scopes.includes(DRIVE_SCOPE)) return { status: 400, body: { error: 'scope' } };
         if (!r.json.refresh_token) {
@@ -121,7 +124,7 @@ export async function handleTokenRequest(req: HelperRequest, env: HelperEnv, f: 
         if (!refresh) return { status: 401, body: { error: 'revoked' } };
         const r = await google(f, TOKEN_URL, { ...auth, refresh_token: refresh, grant_type: 'refresh_token' });
         if (r.json.error === 'invalid_grant') return { status: 401, body: { error: 'revoked' } };
-        if (!r.ok || !r.json.access_token) return { status: 502, body: { error: 'google' } };
+        if (!r.ok || !r.json.access_token) return { status: 502, body: { error: 'google', detail: reason(r) } };
         return { status: 200, body: { accessToken: r.json.access_token, expiresIn: Number(r.json.expires_in ?? 3600), scope: r.json.scope } };
       }
       case 'revoke': {

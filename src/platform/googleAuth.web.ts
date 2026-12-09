@@ -98,7 +98,8 @@ async function callHelper(body: object): Promise<{ status: number; json: Record<
   return { status: r.status, json: ((await r.json().catch(() => ({}))) ?? {}) as Record<string, unknown> };
 }
 
-const popupError = (e: { type?: string }) => new GoogleAuthError(e.type === 'popup_closed' ? 'cancelled' : e.type === 'popup_failed_to_open' ? 'popup' : 'failed');
+const popupError = (e: { type?: string }) =>
+  e.type === 'popup_closed' ? new GoogleAuthError('cancelled') : e.type === 'popup_failed_to_open' ? new GoogleAuthError('popup') : new GoogleAuthError('failed', e.type ?? 'popup_error');
 
 /** The code model: sign in, then the helper swaps the code for tokens and seals the refresh token. */
 function codeFlow(g: Gis, hint: string | undefined, chooseAccount: boolean | undefined): Promise<GoogleToken> {
@@ -110,13 +111,14 @@ function codeFlow(g: Gis, hint: string | undefined, chooseAccount: boolean | und
       select_account: !!chooseAccount,
       login_hint: hint,
       callback: (r) => {
-        if (r.error || !r.code) return reject(new GoogleAuthError(r.error === 'access_denied' ? 'cancelled' : 'failed'));
+        if (r.error || !r.code) return reject(r.error === 'access_denied' ? new GoogleAuthError('cancelled') : new GoogleAuthError('failed', r.error ?? 'no_code'));
         if (r.scope && !r.scope.split(' ').includes(DRIVE_SCOPE)) return reject(new GoogleAuthError('scope'));
         callHelper({ action: 'exchange', code: r.code }).then(
           ({ status, json }) => {
             if (status === 409) return reject(new GoogleAuthError('again'));
             if (status === 400 && json.error === 'scope') return reject(new GoogleAuthError('scope'));
-            if (status !== 200 || typeof json.accessToken !== 'string' || typeof json.sealed !== 'string') return reject(new GoogleAuthError('failed'));
+            if (status !== 200 || typeof json.accessToken !== 'string' || typeof json.sealed !== 'string')
+              return reject(new GoogleAuthError('failed', typeof json.detail === 'string' ? json.detail : typeof json.error === 'string' ? json.error : `http_${status}`));
             keepSealed(json.sealed);
             resolve(remember(json.accessToken, json.expiresIn as number));
           },

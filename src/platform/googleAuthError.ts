@@ -11,7 +11,11 @@ const MESSAGES: Record<GoogleAuthErrorKind, string> = {
 };
 
 export class GoogleAuthError extends Error {
-  constructor(public kind: GoogleAuthErrorKind) {
-    super(MESSAGES[kind]);
+  /** `detail`: Google's error code, shown in brackets so a screenshot says what went wrong. */
+  constructor(
+    public kind: GoogleAuthErrorKind,
+    detail?: string,
+  ) {
+    super(detail ? `${MESSAGES[kind]} (${detail})` : MESSAGES[kind]);
   }
 }
