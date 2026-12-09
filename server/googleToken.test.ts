@@ -37,8 +37,11 @@ describe('sealing', () => {
 describe('token helper', () => {
   it('says whether it is set up', async () => {
     const { f } = fakeGoogle();
-    expect(await handleTokenRequest({ method: 'GET', host, body: null }, env, f)).toEqual({ status: 200, body: { ready: true } });
-    expect(await handleTokenRequest({ method: 'GET', host, body: null }, { clientId: 'x', clientSecret: ' ' }, f)).toEqual({ status: 200, body: { ready: false } });
+    expect(await handleTokenRequest({ method: 'GET', host, body: null }, env, f)).toEqual({ status: 200, body: { ready: true, env: 'unknown', build: 'unknown' } });
+    expect(await handleTokenRequest({ method: 'GET', host, body: null }, { clientId: 'x', clientSecret: ' ', deployment: { env: 'preview', build: 'abc1234' } }, f)).toEqual({
+      status: 200,
+      body: { ready: false, env: 'preview', build: 'abc1234' },
+    });
     expect((await handleTokenRequest(post({ action: 'refresh', sealed: 'x' }), { clientId: 'x' }, f)).status).toBe(503);
   });
 

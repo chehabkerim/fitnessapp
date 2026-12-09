@@ -5,8 +5,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card, Divider, ListRow, Logo, Screen, SectionTitle, SegmentedControl, Text, Toggle } from '@/components';
 import { useLive, useRepos } from '@/db';
-import { health } from '@/health';
-import { MOBILE_ONLY_NOTE, type HealthStatus } from '@/health/types';
 import type { Units } from '@/lib/domain';
 import { restAlerts } from '@/platform/restAlerts';
 import type { AlertPermission } from '@/platform/types';
@@ -23,12 +21,10 @@ export default function Settings() {
   const repos = useRepos();
   const { setColorScheme } = useTheme();
   const settings = useLive((r) => r.settings.get());
-  const [healthStatus, setHealthStatus] = useState<HealthStatus | null>(null);
   const [alerts, setAlerts] = useState<AlertPermission | null>(null);
   const [devTools, setDevTools] = useState(false);
 
   useEffect(() => {
-    void health.getPermissionStatus().then(setHealthStatus);
     void restAlerts.permission().then(setAlerts);
   }, []);
 
@@ -90,14 +86,6 @@ export default function Settings() {
             }
           />
         </View>
-      </Card>
-
-      <SectionTitle>Health</SectionTitle>
-      <Card>
-        <Text variant="bodyMedium">Steps and activity</Text>
-        <Text color="muted">
-          {healthStatus?.available === false ? MOBILE_ONLY_NOTE : 'Connected to your health data.'} Health data never leaves your device.
-        </Text>
       </Card>
 
       <SectionTitle>Google Drive backup</SectionTitle>

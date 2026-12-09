@@ -16,6 +16,8 @@ export interface HelperEnv {
   clientId: string;
   /** GOOGLE_CLIENT_SECRET, set in Vercel's environment variables. Without it the helper reports not ready. */
   clientSecret?: string;
+  /** Which deployment answered (Vercel's VERCEL_ENV and commit), reported by GET to tell setups apart. */
+  deployment?: { env?: string; build?: string };
 }
 
 export interface HelperRequest {
@@ -82,7 +84,7 @@ const reason = (r: { status: number; json: TokenJson }) => (typeof r.json.error 
 
 export async function handleTokenRequest(req: HelperRequest, env: HelperEnv, f: Fetch): Promise<HelperResult> {
   const secret = env.clientSecret?.trim() || null;
-  if (req.method === 'GET') return { status: 200, body: { ready: !!secret } };
+  if (req.method === 'GET') return { status: 200, body: { ready: !!secret, env: env.deployment?.env ?? 'unknown', build: env.deployment?.build ?? 'unknown' } };
   if (req.method !== 'POST') return { status: 405, body: { error: 'method' } };
   // Only the app's own pages may call it from a browser.
   if (req.origin) {

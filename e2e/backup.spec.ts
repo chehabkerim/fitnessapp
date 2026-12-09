@@ -200,7 +200,7 @@ test('automatic backups: turning them on for an account signed in before, after 
   await page.getByRole('tab', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
-  await expect(page.getByText(/^Backs up automatically for an hour.*Automatic backups aren’t available on this site yet \(no_secret\)\.$/)).toBeVisible();
+  await expect(page.getByText(/^Backs up automatically for an hour.*Automatic backups aren’t available on this site yet \(no_secret in unknown\)\.$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Turn on automatic backups' })).toHaveCount(0);
   expect(helper.calls).toEqual([]);
 

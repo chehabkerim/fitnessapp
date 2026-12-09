@@ -42,7 +42,7 @@ let token: GoogleToken | null = null;
 let helper: Promise<boolean> | null = null;
 /** The helper's last answer (null: not asked yet), so a sign-in tap needn't wait for the network. */
 let helperKnown: boolean | null = null;
-/** Why, in a word, for the backup card: ready, no_secret, not_json, http_<status>, unreachable. */
+/** Why, in a word, for the backup card: ready, no_secret (with the Vercel environment that answered), not_json, http_<status>, unreachable. */
 let helperStatus: string | null = null;
 let refreshing: Promise<GoogleToken | null> | null = null;
 
@@ -78,8 +78,8 @@ function helperReady(): Promise<boolean> {
         helperStatus = `http_${r.status}`;
         return false;
       }
-      const j = (await r.json().catch(() => null)) as { ready?: unknown } | null;
-      helperStatus = !j ? 'not_json' : j.ready === true ? 'ready' : 'no_secret';
+      const j = (await r.json().catch(() => null)) as { ready?: unknown; env?: unknown } | null;
+      helperStatus = !j ? 'not_json' : j.ready === true ? 'ready' : `no_secret in ${typeof j.env === 'string' ? j.env.slice(0, 20) : 'unknown'}`;
       return j?.ready === true;
     })
     .catch(() => {

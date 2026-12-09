@@ -31,7 +31,11 @@ export default async function handler(req: IncomingMessage & { body?: unknown },
   }
   const result = await handleTokenRequest(
     { method: req.method ?? 'GET', origin: header(req, 'origin'), host: header(req, 'x-forwarded-host') ?? header(req, 'host'), body },
-    { clientId: GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET },
+    {
+      clientId: GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      deployment: { env: process.env.VERCEL_ENV, build: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) },
+    },
     (url, init) => fetch(url, init),
   );
   res.statusCode = result.status;
