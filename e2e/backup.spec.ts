@@ -15,12 +15,12 @@ const GIS = `window.google = { accounts: { oauth2: {
 } } };`;
 
 /** The site's token helper (/api/google-token), faked: `refresh` answers 'ok' or 'revoked'. */
-type FakeHelper = { calls: string[]; refresh: 'ok' | 'revoked' };
+type FakeHelper = { calls: string[]; refresh: 'ok' | 'revoked'; ready?: boolean };
 async function fakeHelper(ctx: BrowserContext, helper: FakeHelper) {
   await ctx.route('**/api/google-token', async (route) => {
     const req = route.request();
     const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    if (req.method() === 'GET') return json({ ready: true });
+    if (req.method() === 'GET') return json({ ready: helper.ready ?? true });
     const body = req.postDataJSON() as { action: string; code?: string; sealed?: string };
     helper.calls.push(body.action);
     if (body.action === 'exchange') return body.code === 'test-code' ? json({ accessToken: 'test-token', expiresIn: 3599, scope: SCOPE, sealed: 'v1.sealed' }) : json({ error: 'exchange_failed' }, 400);
@@ -185,5 +185,33 @@ test('automatic backups: with the token helper, access renews without a tap, and
   await expect(again.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   expect(helper.calls.at(-1)).toBe('revoke');
   expect(await again.evaluate(() => localStorage.getItem('plus-ultra-google'))).toBeNull();
+  await ctx.close();
+});
+
+test('automatic backups: turning them on for an account signed in before, after the secret is set while the app is open', async () => {
+  const drive: FakeDrive = { file: null, uploads: 0 };
+  const helper: FakeHelper = { calls: [], refresh: 'ok', ready: false };
+  const ctx = await launch(newProfileDir());
+  await fakeGoogle(ctx, drive);
+  await fakeHelper(ctx, helper);
+  const page = await openApp(ctx);
+
+  // Signed in the old way (the helper isn't set up yet): an hour's access, no automatic renewal.
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await expect(page.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(page.getByText(/^Backs up automatically for an hour/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Turn on automatic backups' })).toHaveCount(0);
+  expect(helper.calls).toEqual([]);
+
+  // The secret is set in Vercel while the app stays open: coming back to Settings offers to turn them on.
+  helper.ready = true;
+  await page.getByRole('tab', { name: 'Train' }).click();
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Turn on automatic backups' }).click();
+  await expect(page.getByText('Automatic backups are on.')).toBeVisible();
+  await expect(page.getByText(/^Automatic backups are on: whenever the app is open/)).toBeVisible();
+  expect(helper.calls).toEqual(['exchange']);
+  expect(drive.uploads).toBe(1);
   await ctx.close();
 });

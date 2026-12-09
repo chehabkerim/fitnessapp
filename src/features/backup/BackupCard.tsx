@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActionSheet, Button, Card, Text } from '@/components';
 import { useLive } from '@/db';
 import { useNow } from '@/hooks/useNow';
+import { useScreenFocused } from '@/hooks/useScreenFocused';
 import { formatBackupTime, shouldRemind } from '@/lib/backup';
 import type { BackupInfo } from '@/platform/drive';
 import { space } from '@/theme';
@@ -19,12 +20,13 @@ export function BackupCard() {
   const [confirm, setConfirm] = useState<'restore' | 'delete' | 'signout' | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const now = useNow(60_000, true);
+  const focused = useScreenFocused();
 
-  // Load Google's script early, so tapping "Sign in" can open its window straight away, and check whether
-  // automatic backups can be turned on here.
+  // Load Google's script early, so tapping "Sign in" can open its window straight away, and check (each time
+  // Settings is shown) whether automatic backups can be turned on here.
   useEffect(() => {
-    if (s.available) void checkAutoBackup();
-  }, [s.available]);
+    if (s.available && focused) void checkAutoBackup();
+  }, [s.available, focused]);
 
   if (!s.available) {
     return (

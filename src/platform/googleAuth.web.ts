@@ -40,6 +40,8 @@ const KEY = 'plus-ultra-google';
 let loading: Promise<Gis> | null = null;
 let token: GoogleToken | null = null;
 let helper: Promise<boolean> | null = null;
+/** The helper's last answer (null: not asked yet), so a sign-in tap needn't wait for the network. */
+let helperKnown: boolean | null = null;
 let refreshing: Promise<GoogleToken | null> | null = null;
 
 const gis = () => (window as unknown as { google?: Gis }).google;
@@ -62,13 +64,19 @@ function load(): Promise<Gis> {
   return loading;
 }
 
-/** Whether this site's token helper is deployed and has its client secret. Asked once per page load. */
+/**
+ * Whether this site's token helper is deployed and has its client secret. A yes is kept for the page's life;
+ * a no (or no connection) is asked again next time, so setting the secret while the app is open shows up as
+ * soon as Settings is opened again.
+ */
 function helperReady(): Promise<boolean> {
   helper ??= fetch(HELPER, { cache: 'no-store' })
     .then(async (r) => r.ok && ((await r.json()) as { ready?: unknown }).ready === true)
-    .catch(() => {
-      helper = null; // offline: ask again next time
-      return false;
+    .catch(() => false)
+    .then((ready) => {
+      helperKnown = ready;
+      if (!ready) helper = null;
+      return ready;
     });
   return helper;
 }
@@ -173,7 +181,8 @@ export const googleAuth: GoogleAuthApi = {
 
   /** Must be called from a tap (it opens Google's window). `hint` pre-selects the account. */
   async requestToken({ hint, chooseAccount }) {
-    const [g, auto] = await Promise.all([load(), helperReady()]);
+    // Known from preload (the backup card asks when it shows): Google's window opens straight from the tap.
+    const [g, auto] = await Promise.all([load(), helperKnown ?? helperReady()]);
     return auto ? codeFlow(g, hint, chooseAccount) : tokenFlow(g, hint, chooseAccount);
   },
 
