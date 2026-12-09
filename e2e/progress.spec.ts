@@ -1,12 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { completeSet, dismissRestAlertPrompt, launch, newProfileDir, openApp, reps, startTemplate, weight } from './helpers';
+import { completeSet, dismissRestAlertPrompt, launch, newProfileDir, openApp, openSettings, reps, startTemplate, weight } from './helpers';
 
 // e2e/fixtures/gym-log-sample.json is synthetic (scripts/sample-gymlog.mjs): 194 sessions in 2026.
 const FIXTURE = 'e2e/fixtures/gym-log-sample.json';
 
 async function importGymLog(page: Page) {
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
   const version = page.getByText(/^Version /);
   // Hidden until the version line is tapped five times.
   await expect(page.getByRole('button', { name: 'Import gym log (JSON)' })).toHaveCount(0);

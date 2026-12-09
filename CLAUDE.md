@@ -29,7 +29,7 @@
 5. Workouts: a hand-authored exercise library (see "Exercise library"), log sets × reps × weight, templates, rest timer (with haptics and a local notification if backgrounded), personal records per exercise, estimated calories burned. Optionally write completed workouts to Apple Health / Health Connect (user toggle).
 6. Body: weight log with 7-day moving average trend; optional measurements.
 7. Progress: workout progress now (see "Progress"); calories and weight join in Phase 4.
-8. Settings: units, colour scheme, backup, export/import JSON, reset data (health permission status with the native builds).
+8. Profile (a tab; see "Profile"): your name and photo, badges, days trained and shortcuts. Settings opens from it (the gear): units, colour scheme, rest timer, backup, export/import JSON, reset data (health permission status with the native builds).
 
 ## Design direction
 - Design sources: `design/plus-ultra/` (logo SVGs, app icon SVGs, `badge-emblem-reference.html`; the approved screen screenshots belong in `design/plus-ultra/reference/`). Built screenshots: `design/plus-ultra/built/` (`node scripts/screens.mjs` after `npm run build:web`, with dist/ served on port 4173). The earlier Ignite designs stay in `design/ignite/` for history.
@@ -109,8 +109,9 @@ Appearance:
 
 ### Shape, motion, navigation
 - Radii: cards 20–22px, buttons 14–18px, rows 12px. Primary buttons are ≥ 64px tall (Complete set 68px). All tap targets are ≥ 48px.
+- Calm surfaces (the owner's "less cheap" pass, after WHOOP-style references; ideas only, never its look): cards are filled `surface` with no outline (an accent border only where it means something: today, the records card); screen titles 38px and Train's 44px (condensed 800 italic); lists of links are `NavRow`s in a card (accent icon, uppercase label, value, chevron), never underlined text links.
 - Motion: 120–200ms, a slight spring when a set completes, and the PR banner slides in. Strong haptic on set complete and PR (native); `navigator.vibrate` on Android web.
-- Tabs: Train, Food, History, Progress, Settings (icon + uppercase label, active in accent). Five labelled tabs is the most that fits a phone, so the exercise library opens from Train ("Exercise library"); its route stays under the tabs with a hidden trigger. Today stays behind its flag in `src/config/features.ts`.
+- Tabs: Train, Food, History, Progress, Profile (icon + uppercase label, active in accent) in a floating pill (`raised`, hairline border, above the home indicator); a minimised workout shows as a pill just above it. Five labelled tabs is the most that fits a phone, so the exercise library (from Train and Profile) and Settings (from Profile's gear) are hidden tabs; their parent tab stays lit (`alsoFor`). Today stays behind its flag in `src/config/features.ts`.
 - The active workout is a focus mode, one exercise at a time:
   - Swipe, the progress dashes, or ← / → on desktop move between exercises.
   - After an exercise's last set, it advances when rest ends.
@@ -135,8 +136,16 @@ Appearance:
 - `planGymLog` (`/src/lib/progress/gymlog.ts`) plans; `importGymLog` (`src/db/repos/progress.ts`) writes in one transaction. Each session becomes a finished workout (local 18:00, no duration; `import_key` = `gym-log:<date>:<n>`, unique, so re-running skips what's there). Each variant is a set; variants without a weight are skipped; `done: false` keeps the sets as planned (not completed); `pr` and `done` are kept in `workout_exercises.logged_pr` / `logged_done` for history only (PRs are always detected). `raw` goes to the exercise notes, `note` to the workout notes, `day` to the name (unless it's a weekday).
 - Names map to canonical exercises (`/src/lib/progress/canonical.ts`, case-insensitive prefix with exclusions; seeded exercises are reused by slug). Unmatched names become their own exercise (slug `log:<name>`, `direction: lower` when the name says "assisted"). Badges are backfilled silently afterwards.
 
+## Profile
+- The Profile tab (`app/(tabs)/profile`): a gear (top right) opens Settings (`/settings`, a hidden tab whose Back returns to Profile).
+- Header: avatar (your photo, else initials, else a person icon; accent ring), your name ("Add your name" until set) and "Training since <Mon YYYY>" (first finished workout), with Edit.
+- Edit profile (sheet): name (trimmed, max 40) and photo (add / change / remove; the web photo store, like exercise photos: never in SQLite). Stored in `settings.profile_name` / `settings.profile_photo_id` (migration 0006), so they travel in exports and Drive backups (the photo included). Never sent anywhere else.
+- Two tiles: Badges (your latest earned emblem, else the next one, and "N / 26"; opens the badge case) and Days trained (big number, workouts below; opens History).
+- Rows (`NavRow`): Personal records (total; Progress), Weekly schedule (training days or "Not set"), Exercise library, Google Drive backup (Automatic / On / Off; Settings).
+- No streaks or scores (see Badges principles). Numbers are pure in `/src/lib/profile.ts` (with tests).
+
 ## Schedule and calendar
-- **Weekly schedule** (`/schedule`, from "Weekly schedule" on Train and "Schedule" on the calendar): Monday–Sunday, one or more templates per day; an empty day is a rest day. Every change saves at once. Remove the last template from a day to make it a rest day; "Clear schedule" empties the week.
+- **Weekly schedule** (`/schedule`, from "Weekly schedule" on Train and Profile, and "Schedule" on the calendar): Monday–Sunday, one or more templates per day; an empty day is a rest day. Every change saves at once. Remove the last template from a day to make it a rest day; "Clear schedule" empties the week.
 - **Versions:** `schedules` (effective_from, unique) and `schedule_items` (weekday Mon=1…Sun=7, template_id set null on delete, template_name kept, position). A save starts a version from today (a second save the same day replaces it; going back to the previous plan drops it), so past days are judged against the plan they had. Deleting a template takes it off the plan from that day (`dropTemplateFromSchedule`); renames show everywhere and update the kept name. In the JSON export (version 4; older versions import without it) and cleared by Reset.
 - **Rules** (pure, `/src/lib/schedule.ts`, with tests): a day is *trained* when any workout finished that day (planned or not), *missed* when a past day had something planned and no workout, *planned* for today or later with something planned, otherwise *rest*. Today is never missed. Before the first version nothing is planned.
 - **Train:** with a schedule, today's planned templates are up next ("Planned today", then "Also today"); once they're done, "Done for today"; on a rest day, "Rest day". Both name the next planned day ("Next: Arms, Thursday."). Any template can still be started. Without a schedule, the template done least recently is up next (`trainPlan` in `/src/lib/train.ts`).

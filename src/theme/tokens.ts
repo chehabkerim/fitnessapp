@@ -32,8 +32,8 @@ export const fonts = {
 const upper = 'uppercase' as const;
 
 export const type = {
-  display: { fontFamily: fonts.cond800i, fontSize: 56, lineHeight: 54, textTransform: upper },
-  title: { fontFamily: fonts.cond800i, fontSize: 48, lineHeight: 48, textTransform: upper },
+  display: { fontFamily: fonts.cond800i, fontSize: 44, lineHeight: 46, textTransform: upper },
+  title: { fontFamily: fonts.cond800i, fontSize: 38, lineHeight: 40, textTransform: upper },
   heading: { fontFamily: fonts.cond800i, fontSize: 26, lineHeight: 28, textTransform: upper },
   subheading: { fontFamily: fonts.bodySemi, fontSize: 17, lineHeight: 22 },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22 },

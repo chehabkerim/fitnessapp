@@ -1,6 +1,6 @@
 import { chromium, expect, test, type Page } from '@playwright/test';
 
-import { launch, newProfileDir, openApp } from './helpers';
+import { launch, newProfileDir, openApp, openSettings } from './helpers';
 
 const themeColor = (page: Page) => page.locator('meta[name="theme-color"]').first().getAttribute('content');
 const pageBg = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -11,7 +11,7 @@ test('colour schemes apply instantly and persist; the app stays dark', async () 
   const page = await openApp(ctx);
   // Neon: primary buttons are accent-filled
   expect(await buttonBg(page, 'Start Back & Chest')).toBe('rgb(57, 255, 20)');
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
 
   await expect(page.getByRole('radio', { name: 'Neon colour scheme, selected' })).toBeVisible();
   await expect(page.getByRole('radio', { name: /colour scheme/ })).toHaveCount(6);
@@ -49,7 +49,7 @@ test('ignores the phone’s light setting', async () => {
 test('Ultraviolet: black backgrounds, purple main buttons, cyan accent', async () => {
   const ctx = await launch(newProfileDir());
   const page = await openApp(ctx);
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('radio', { name: /^Ultraviolet colour scheme/ }).click();
   await expect.poll(() => pageBg(page)).toBe('rgb(14, 14, 16)'); // same black as Neon
   await expect.poll(() => themeColor(page)).toBe('#0E0E10');

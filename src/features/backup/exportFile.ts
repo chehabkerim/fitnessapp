@@ -5,7 +5,9 @@ import { photos } from '@/platform/photos';
 
 export async function buildExportFile(repos: Repos): Promise<ExportFile> {
   const tables = repos.data.exportTables();
-  const ids = (tables.exercises as { photo_id?: string; photoId?: string }[]).map((e) => e.photoId ?? e.photo_id).filter((x): x is string => !!x);
+  const ids = [...(tables.exercises as { photoId?: string | null }[]), ...(tables.settings as { profilePhotoId?: string | null }[]).map((s) => ({ photoId: s.profilePhotoId }))]
+    .map((e) => e.photoId)
+    .filter((x): x is string => !!x);
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: new Date().toISOString(), tables, photos: await photos.exportAll(ids) };
 }
 

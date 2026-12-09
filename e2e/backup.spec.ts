@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
-import { launch, newProfileDir, openApp } from './helpers';
+import { launch, newProfileDir, openApp, openSettings } from './helpers';
 
 // Google sign-in and Drive are faked here (Google's script and the Drive REST API answered from memory),
 // so the test checks the app's backup flow end to end without a Google account.
@@ -86,7 +86,7 @@ test('Google Drive backup: sign in, back up, auto backup, restore on another dev
   await fakeGoogle(one, drive);
   const a = await openApp(one);
   await quickAdd(a, 'Banana', '105');
-  await a.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(a);
   await a.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(a.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
   await expect(a.getByText('Not backed up yet.')).toBeVisible();
@@ -107,7 +107,7 @@ test('Google Drive backup: sign in, back up, auto backup, restore on another dev
   const two = await launch(newProfileDir());
   await fakeGoogle(two, drive);
   const b = await openApp(two);
-  await b.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(b);
   await b.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(b.getByText('Backup found')).toBeVisible();
   await b.getByRole('button', { name: 'Restore backup' }).click();
@@ -116,7 +116,7 @@ test('Google Drive backup: sign in, back up, auto backup, restore on another dev
   await expect(b.getByLabel('265 kcal eaten', { exact: true })).toBeVisible();
 
   // Delete the backup, then sign out (the data stays on the device)
-  await b.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(b);
   await b.getByRole('button', { name: 'Delete backup' }).click();
   await b.getByRole('button', { name: 'Delete backup' }).last().click();
   await expect(b.getByText('Backup deleted from Google Drive.')).toBeVisible();
@@ -140,7 +140,7 @@ test('automatic backups: with the token helper, access renews without a tap, and
   await fakeHelper(ctx, helper);
   const page = await openApp(ctx);
 
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
   await expect(page.getByText(/^Automatic backups are on/)).toBeVisible();
@@ -172,7 +172,7 @@ test('automatic backups: with the token helper, access renews without a tap, and
   await again.clock.fastForward('02:00:00');
   await quickAdd(again, 'Toast', '90');
   await again.clock.fastForward(21_000);
-  await again.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(again);
   await expect(again.getByText(/^Automatic backups are paused: Google needs you to sign in again/)).toBeVisible();
   helper.refresh = 'ok';
   await again.getByRole('button', { name: 'Turn on automatic backups' }).click();
@@ -197,7 +197,7 @@ test('automatic backups: turning them on for an account signed in before, after 
   const page = await openApp(ctx);
 
   // Signed in the old way (the helper isn't set up yet): an hour's access, no automatic renewal.
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
   await expect(page.getByText(/^Backs up automatically for an hour.*Automatic backups aren’t available on this site yet \(no_secret in unknown\)\.$/)).toBeVisible();
@@ -207,7 +207,7 @@ test('automatic backups: turning them on for an account signed in before, after 
   // The secret is set in Vercel while the app stays open: coming back to Settings offers to turn them on.
   helper.ready = true;
   await page.getByRole('tab', { name: 'Train' }).click();
-  await page.getByRole('tab', { name: 'Settings' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'Turn on automatic backups' }).click();
   await expect(page.getByText('Automatic backups are on.')).toBeVisible();
   await expect(page.getByText(/^Automatic backups are on: whenever the app is open/)).toBeVisible();

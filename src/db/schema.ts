@@ -19,6 +19,8 @@ export const settings = sqliteTable(
     colorScheme: text('color_scheme', { enum: COLOR_SCHEMES }).notNull().default('neon'),
     defaultRestSec: integer('default_rest_sec').notNull().default(90),
     restToneEnabled: integer('rest_tone_enabled', { mode: 'boolean' }).notNull().default(false),
+    profileName: text('profile_name'), // shown on Profile; null until you add it
+    profilePhotoId: text('profile_photo_id'), // a photo in the platform photo store (like exercise photos)
     ...timestamps,
   },
   (t) => [check('settings_singleton', sql`${t.id} = 1`)],

@@ -29,7 +29,7 @@ export default function Settings() {
   }, []);
 
   return (
-    <Screen title="Settings" inTabs>
+    <Screen title="Settings" inTabs back={() => router.navigate('/profile')}>
       <SectionTitle>Units</SectionTitle>
       <SegmentedControl<Units>
         label="Weight units"

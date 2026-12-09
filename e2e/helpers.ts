@@ -74,3 +74,10 @@ export async function crash(page: Page) {
 export async function closeQuietly(ctx: BrowserContext) {
   await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
 }
+
+/** Settings opens from Profile (the gear). */
+export async function openSettings(page: Page) {
+  await page.getByRole('tab', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+}

@@ -190,8 +190,9 @@ async function capture(profile, scheme) {
   for (const [path, name, ready] of [
     ['/history', '6-history', 'History'],
     ['/exercises', '7-exercises', 'Back & Chest'],
+    ['/profile', '25-profile', 'Days trained'],
     ['/settings', '9-settings', 'Units'],
-  ].filter(([, name]) => all || name === '9-settings')) {
+  ].filter(([, name]) => all || name === '9-settings' || name === '25-profile')) {
     await p.goto(`${BASE}${path}`);
     await p.getByText(ready).first().waitFor({ timeout: 5000 }).catch(() => {});
     await p.waitForTimeout(500);

@@ -13,3 +13,4 @@ export { MuscleMap } from './MuscleMap';
 export { LineChart } from './LineChart';
 export { ExerciseTile, ExerciseHero, MuscleTile, usePhotoUrl } from './ExerciseVisual';
 export { Placeholder } from './Placeholder';
+export { NavRow } from './NavRow';

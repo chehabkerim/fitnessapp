@@ -34,6 +34,9 @@ const PATHS = {
   workouts: ['M9 12 H15', 'M6 8.5 H9 V15.5 H6 Z', 'M15 8.5 H18 V15.5 H15 Z'],
   progress: ['M4 19.5 H20', 'M5 16 L10 11 L13 14 L19 7'],
   settings: ['M4 7 H20', 'M4 12 H20', 'M4 17 H20', 'M8 5 V9', 'M15 10 V14', 'M10 15 V19'],
+  profile: ['M12 12 A4 4 0 1 0 12 4 A4 4 0 1 0 12 12 Z', 'M4.5 20.5 C5.5 16.5 8.5 14.5 12 14.5 C15.5 14.5 18.5 16.5 19.5 20.5'],
+  calendar: ['M4.5 6.5 H19.5 V19.5 H4.5 Z', 'M4.5 10.5 H19.5', 'M8.5 4 V8', 'M15.5 4 V8'],
+  cloud: ['M7.5 18.5 H17 A4 4 0 0 0 17.4 10.5 A5.8 5.8 0 0 0 6.3 11.6 A3.5 3.5 0 0 0 7.5 18.5 Z'],
 } as const;
 
 export type IconName = keyof typeof PATHS;

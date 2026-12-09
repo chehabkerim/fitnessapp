@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, ElapsedText, Icon, MuscleTile, Screen, Text } from '@/components';
+import { Button, Card, ElapsedText, Icon, MuscleTile, NavRow, Screen, Text } from '@/components';
 import { useLive, useRepos } from '@/db';
 import { formatVolumeIn } from '@/features/workouts/format';
 import { useStartWorkout } from '@/features/workouts/useStartWorkout';
@@ -160,11 +160,11 @@ export default function Train() {
         </Card>
       ))}
 
-      <View style={styles.links}>
-        <Button label="Start an empty workout" kind="link" onPress={() => start({ kind: 'empty' })} />
-        <Button label="Exercise library" kind="link" onPress={() => router.push('/exercises')} />
-        <Button label="Weekly schedule" kind="link" onPress={() => router.push('/schedule')} />
-      </View>
+      <Card padded={false} style={styles.links}>
+        <NavRow first icon="calendar" label="Weekly schedule" onPress={() => router.push('/schedule')} />
+        <NavRow icon="list" label="Exercise library" onPress={() => router.push('/exercises')} />
+        <NavRow icon="plus" label="Start an empty workout" onPress={() => start({ kind: 'empty' })} />
+      </Card>
 
       <View style={styles.stats}>
         <Card style={styles.stat} accessible accessibilityLabel={`${formatVolumeIn(week.volume, units)} ${unitLabel(units)} lifted this week`}>
@@ -172,7 +172,7 @@ export default function Train() {
             {formatVolumeIn(week.volume, units)}
           </Text>
           <Text variant="overline" color="muted">
-            {unitLabel(units)} lifted this week
+            {unitLabel(units)} this week
           </Text>
         </Card>
         <Card style={styles.stat} accessible accessibilityLabel={`${week.sets} sets this week`}>
@@ -193,7 +193,7 @@ export default function Train() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm, marginVertical: space.md },
+  links: { overflow: 'hidden', marginVertical: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   header: { flexDirection: 'row', alignItems: 'flex-end', marginTop: space.xl, marginBottom: space.md },
   weekCount: { alignItems: 'flex-end', paddingBottom: 6 },

@@ -16,7 +16,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Purple appears nowhere else in the app: buttons, banners and highlights all use the scheme colour.
 
 ### Train tab
-- [ ] The bottom tabs are Train, Food, History, Progress and Settings, with the active one in the scheme colour. There is no Today tab.
+- [ ] The bottom tabs are Train, Food, History, Progress and Profile, in a floating rounded bar, with the active one in the scheme colour. There is no Today tab.
 - [ ] The date line shows today, and "N THIS WEEK" updates after you finish a workout.
 - [ ] With a workout in progress, a Resume card sits at the top.
 - [ ] Without a weekly schedule, the Up next card shows the template you did least recently, with a full-width START WORKOUT button filled in the scheme colour. The other template has an outlined START.
@@ -85,7 +85,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 
 ## Food log
 
-- [ ] **Tabs:** Train, Food, History, Progress, Settings. The exercise library opens from Train ("Exercise library") and its back arrow returns to Train.
+- [ ] **Tabs:** Train, Food, History, Progress, Profile, in a floating bar. The exercise library opens from Train ("Exercise library") and its back arrow returns to Train.
 - [ ] **Empty day:** Food shows 0 kcal and "Nothing logged yet today." No targets or "remaining" anywhere.
 - [ ] **Search:** Add food → type a product name and press Enter (or "Search Open Food Facts"). Results show brand and kcal per 100 g / per serving. Pick one: the amount screen shows live calories and macros; switch Servings ↔ Grams and the amount converts.
 - [ ] **Barcode:** Add food → Scan barcode → allow the camera → point it at a product. It opens the product straight away. Try one Open Food Facts doesn't know: "Not in Open Food Facts" → Create this food, with the barcode filled in. Scan it again later: it's found instantly, even offline.
@@ -97,6 +97,14 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] **Copy yesterday:** on an empty meal, "Copy yesterday" appears when yesterday had that meal.
 - [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
 - [ ] **Backup:** Export → Reset → Import brings the food log back.
+
+## Profile
+
+- [ ] **Profile tab:** shows "Add your name", "Training since …" (or a nudge before your first workout), a Badges tile with your latest badge and "N / 26", a Days trained tile, and rows for Personal records, Weekly schedule, Exercise library and Google Drive backup. Each opens its screen.
+- [ ] **Edit:** tap Edit (or the avatar): type your name, Add a photo (pick one from your phone), Save. The name and photo show at once; with no photo your initials show in the ring. Remove photo goes back to initials.
+- [ ] **Settings** opens from the gear at the top right. Profile stays lit in the tab bar, and Back returns to Profile. Everything that was in Settings is there.
+- [ ] **Backups:** your name and photo come back after Export → Reset → Import, and after a Google Drive restore.
+- [ ] **Looks:** cards have no outline, the tab bar floats as a rounded pill, and Train's links are a list (Weekly schedule, Exercise library, Start an empty workout).
 
 ## Schedule and calendar
 

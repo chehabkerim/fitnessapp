@@ -29,7 +29,7 @@ export function Screen({ title, eyebrow, back, right, children, scroll = true, f
 
   const header =
     title || back || right ? (
-      <View style={[styles.header, { paddingTop: insets.top + (back || right ? space.xs : space.xxl) }]}>
+      <View style={[styles.header, { paddingTop: insets.top + (back || right ? space.xs : space.xl) }]}>
         {back || right ? (
           <View style={styles.headerRow}>
             {back ? <IconButton icon="back" label="Back" onPress={onBack} style={styles.backBtn} /> : null}
