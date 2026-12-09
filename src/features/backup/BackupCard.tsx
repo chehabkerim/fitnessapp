@@ -98,6 +98,7 @@ export function BackupCard() {
       ) : (
         <Text variant="caption" color="muted">
           Backs up automatically for an hour after you sign in or tap Back up now; after that, one tap brings it up to date.
+          {s.autoAvailable === false ? ` Automatic backups aren’t available on this site yet (${s.autoStatus ?? 'unknown'}).` : ''}
         </Text>
       )}
       {s.error ? (

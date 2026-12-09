@@ -42,6 +42,8 @@ let token: GoogleToken | null = null;
 let helper: Promise<boolean> | null = null;
 /** The helper's last answer (null: not asked yet), so a sign-in tap needn't wait for the network. */
 let helperKnown: boolean | null = null;
+/** Why, in a word, for the backup card: ready, no_secret, not_json, http_<status>, unreachable. */
+let helperStatus: string | null = null;
 let refreshing: Promise<GoogleToken | null> | null = null;
 
 const gis = () => (window as unknown as { google?: Gis }).google;
@@ -71,8 +73,19 @@ function load(): Promise<Gis> {
  */
 function helperReady(): Promise<boolean> {
   helper ??= fetch(HELPER, { cache: 'no-store' })
-    .then(async (r) => r.ok && ((await r.json()) as { ready?: unknown }).ready === true)
-    .catch(() => false)
+    .then(async (r) => {
+      if (!r.ok) {
+        helperStatus = `http_${r.status}`;
+        return false;
+      }
+      const j = (await r.json().catch(() => null)) as { ready?: unknown } | null;
+      helperStatus = !j ? 'not_json' : j.ready === true ? 'ready' : 'no_secret';
+      return j?.ready === true;
+    })
+    .catch(() => {
+      helperStatus = 'unreachable';
+      return false;
+    })
     .then((ready) => {
       helperKnown = ready;
       if (!ready) helper = null;
@@ -156,6 +169,8 @@ export const googleAuth: GoogleAuthApi = {
   preload: () => Promise.all([load(), helperReady()]).then(() => undefined, () => undefined),
 
   autoAvailable: helperReady,
+
+  autoStatus: () => helperStatus,
 
   autoRenews: () => !!sealed(),
 

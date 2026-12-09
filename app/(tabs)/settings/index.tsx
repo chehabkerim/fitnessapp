@@ -115,7 +115,9 @@ export default function Settings() {
         <Logo width={200} />
       </View>
       <SecretTap onUnlock={() => setDevTools(true)}>
-        <Text color="muted">Version {Constants.expoConfig?.version ?? '0.1.0'} · Everything stays on this device. No account, no tracking.</Text>
+        <Text color="muted">
+          Version {Constants.expoConfig?.version ?? '0.1.0'} (build {String(Constants.expoConfig?.extra?.build ?? 'local')}) · Everything stays on this device. No account, no tracking.
+        </Text>
       </SecretTap>
       {devTools ? <DevTools /> : null}
     </Screen>

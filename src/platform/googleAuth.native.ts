@@ -6,6 +6,7 @@ export const googleAuth: GoogleAuthApi = {
   available: false,
   preload: async () => undefined,
   autoAvailable: async () => false,
+  autoStatus: () => null,
   autoRenews: () => false,
   validToken: () => null,
   silentToken: async () => null,

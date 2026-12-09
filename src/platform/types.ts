@@ -63,6 +63,8 @@ export interface GoogleAuthApi {
   preload(): Promise<void>;
   /** Whether automatic renewal can be set up here (web: the site's token helper is deployed and configured). */
   autoAvailable(): Promise<boolean>;
+  /** Why it is or isn't available, in a word (shown on the backup card); null until checked. */
+  autoStatus(): string | null;
   /** Whether this device can get new tokens without a tap (it holds a sealed refresh token). */
   autoRenews(): boolean;
   /** The current token if it's still valid (no popup). */

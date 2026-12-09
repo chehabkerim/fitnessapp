@@ -41,6 +41,8 @@ export interface BackupStatus extends CloudState {
   auto: boolean;
   /** Automatic renewal can be turned on here (the site's helper is set up); null until known. */
   autoAvailable: boolean | null;
+  /** Why not, in a word (no_secret, http_404, unreachable…), shown on the card to tell problems apart. */
+  autoStatus: string | null;
 }
 
 const empty: CloudState = { email: null, fileId: null, lastBackupAt: null, fingerprint: null };
@@ -53,7 +55,7 @@ function load(): CloudState {
   }
 }
 
-let state: BackupStatus = { ...load(), available: googleAuth.available, busy: null, error: null, waiting: false, auto: googleAuth.autoRenews(), autoAvailable: null };
+let state: BackupStatus = { ...load(), available: googleAuth.available, busy: null, error: null, waiting: false, auto: googleAuth.autoRenews(), autoAvailable: null, autoStatus: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<BackupStatus>) {
@@ -217,7 +219,8 @@ export async function deleteBackup(): Promise<boolean> {
 /** Checks (once the backup card shows) whether automatic backups can be turned on here. */
 export async function checkAutoBackup() {
   await googleAuth.preload();
-  set({ autoAvailable: await googleAuth.autoAvailable() });
+  const autoAvailable = await googleAuth.autoAvailable();
+  set({ autoAvailable, autoStatus: googleAuth.autoStatus() });
 }
 
 /** Turns automatic backups on for an account signed in before they existed (from a tap), then backs up. */

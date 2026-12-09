@@ -5,6 +5,8 @@ const config: ExpoConfig = {
   slug: 'plus-ultra',
   scheme: 'plusultra',
   version: '0.1.0',
+  // The deployed commit (Vercel sets VERCEL_GIT_COMMIT_SHA while building), shown in Settings → About.
+  extra: { build: (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7) || 'local' },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
