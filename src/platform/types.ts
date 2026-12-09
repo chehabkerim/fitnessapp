@@ -61,8 +61,14 @@ export interface GoogleAuthApi {
   /** false where Google sign-in isn't built yet (native until Phase 5). */
   available: boolean;
   preload(): Promise<void>;
+  /** Whether automatic renewal can be set up here (web: the site's token helper is deployed and configured). */
+  autoAvailable(): Promise<boolean>;
+  /** Whether this device can get new tokens without a tap (it holds a sealed refresh token). */
+  autoRenews(): boolean;
   /** The current token if it's still valid (no popup). */
   validToken(): GoogleToken | null;
+  /** The current token, or a renewed one without a tap when this device can (see autoRenews); else null. */
+  silentToken(): Promise<GoogleToken | null>;
   /** Asks Google for a token. Call from a tap: it may open Google's popup. */
   requestToken(o: { hint?: string; chooseAccount?: boolean }): Promise<GoogleToken>;
   /** Drops the token (e.g. after a 401). */

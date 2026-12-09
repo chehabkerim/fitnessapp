@@ -7,10 +7,9 @@ import { useLive } from '@/db';
 import { useNow } from '@/hooks/useNow';
 import { formatBackupTime, shouldRemind } from '@/lib/backup';
 import type { BackupInfo } from '@/platform/drive';
-import { googleAuth } from '@/platform/googleAuth';
 import { space } from '@/theme';
 
-import { backupNow, currentFingerprint, deleteBackup, restoreFromDrive, signIn, signOut, useBackupStatus } from './service';
+import { backupNow, checkAutoBackup, currentFingerprint, deleteBackup, restoreFromDrive, signIn, signOut, turnOnAutoBackup, useBackupStatus } from './service';
 
 const lastBackupText = (at: number | null, now: number) => (at ? `Last backup ${formatBackupTime(at, now)}.` : 'Not backed up yet.');
 
@@ -21,9 +20,10 @@ export function BackupCard() {
   const [done, setDone] = useState<string | null>(null);
   const now = useNow(60_000, true);
 
-  // Load Google's script early, so tapping "Sign in" can open its window straight away.
+  // Load Google's script early, so tapping "Sign in" can open its window straight away, and check whether
+  // automatic backups can be turned on here.
   useEffect(() => {
-    if (s.available) void googleAuth.preload();
+    if (s.available) void checkAutoBackup();
   }, [s.available]);
 
   if (!s.available) {
@@ -80,11 +80,24 @@ export function BackupCard() {
       <Text variant="label">Signed in as {s.email}</Text>
       <Text color="muted" accessibilityLiveRegion="polite">
         {s.busy === 'backup' ? 'Backing up…' : s.busy === 'restore' ? 'Restoring…' : lastBackupText(s.lastBackupAt, now)}
-        {s.waiting && !s.busy ? ' New changes are waiting: tap Back up now.' : ''}
+        {s.waiting && !s.busy && !s.auto ? ' New changes are waiting: tap Back up now.' : ''}
       </Text>
-      <Text variant="caption" color="muted">
-        Backs up automatically for an hour after you sign in or tap Back up now; after that, one tap brings it up to date.
-      </Text>
+      {s.auto ? (
+        <Text variant="caption" color="muted">
+          Automatic backups are on: whenever the app is open, changes are backed up about 20 seconds later.
+        </Text>
+      ) : s.autoAvailable ? (
+        <>
+          <Text variant="caption" color="muted">
+            Turn on automatic backups so changes are backed up whenever the app is open, without tapping. Google asks you to confirm once.
+          </Text>
+          <Button label="Turn on automatic backups" kind="secondary" loading={s.busy === 'signin'} disabled={!!s.busy && s.busy !== 'signin'} onPress={async () => (await turnOnAutoBackup()) && status('Automatic backups are on.')} />
+        </>
+      ) : (
+        <Text variant="caption" color="muted">
+          Backs up automatically for an hour after you sign in or tap Back up now; after that, one tap brings it up to date.
+        </Text>
+      )}
       {s.error ? (
         <Text color="danger" accessibilityLiveRegion="polite">
           {s.error}

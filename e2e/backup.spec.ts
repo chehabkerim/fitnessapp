@@ -7,11 +7,31 @@ import { launch, newProfileDir, openApp } from './helpers';
 const EMAIL = 'tester@example.com';
 type FakeDrive = { file: { id: string; content: string; modifiedTime: string } | null; uploads: number };
 
+const SCOPE = 'https://www.googleapis.com/auth/drive.appdata openid https://www.googleapis.com/auth/userinfo.email';
 const GIS = `window.google = { accounts: { oauth2: {
-  initTokenClient: (cfg) => ({ requestAccessToken: () => setTimeout(() => cfg.callback({ access_token: 'test-token', expires_in: 3599,
-    scope: 'https://www.googleapis.com/auth/drive.appdata openid https://www.googleapis.com/auth/userinfo.email' }), 10) }),
+  initTokenClient: (cfg) => ({ requestAccessToken: () => setTimeout(() => cfg.callback({ access_token: 'test-token', expires_in: 3599, scope: '${SCOPE}' }), 10) }),
+  initCodeClient: (cfg) => ({ requestCode: () => setTimeout(() => cfg.callback({ code: 'test-code', scope: '${SCOPE}' }), 10) }),
   revoke: (t, done) => done && done(),
 } } };`;
+
+/** The site's token helper (/api/google-token), faked: `refresh` answers 'ok' or 'revoked'. */
+type FakeHelper = { calls: string[]; refresh: 'ok' | 'revoked' };
+async function fakeHelper(ctx: BrowserContext, helper: FakeHelper) {
+  await ctx.route('**/api/google-token', async (route) => {
+    const req = route.request();
+    const json = (body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    if (req.method() === 'GET') return json({ ready: true });
+    const body = req.postDataJSON() as { action: string; code?: string; sealed?: string };
+    helper.calls.push(body.action);
+    if (body.action === 'exchange') return body.code === 'test-code' ? json({ accessToken: 'test-token', expiresIn: 3599, scope: SCOPE, sealed: 'v1.sealed' }) : json({ error: 'exchange_failed' }, 400);
+    if (body.action === 'refresh') {
+      if (body.sealed !== 'v1.sealed' || helper.refresh === 'revoked') return json({ error: 'revoked' }, 401);
+      return json({ accessToken: 'test-token', expiresIn: 3599, scope: SCOPE });
+    }
+    if (body.action === 'revoke') return json({ ok: true });
+    return json({ error: 'bad_request' }, 400);
+  });
+}
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Upload-Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS' };
 
@@ -108,4 +128,62 @@ test('Google Drive backup: sign in, back up, auto backup, restore on another dev
   await expect(b.getByLabel('265 kcal eaten', { exact: true })).toBeVisible();
   await one.close();
   await two.close();
+});
+
+test('automatic backups: with the token helper, access renews without a tap, and missed changes catch up on opening', async () => {
+  const drive: FakeDrive = { file: null, uploads: 0 };
+  const helper: FakeHelper = { calls: [], refresh: 'ok' };
+  const ctx = await launch(newProfileDir());
+  await ctx.clock.install();
+  await ctx.clock.resume();
+  await fakeGoogle(ctx, drive);
+  await fakeHelper(ctx, helper);
+  const page = await openApp(ctx);
+
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await expect(page.getByText(`Signed in as ${EMAIL}`)).toBeVisible();
+  await expect(page.getByText(/^Automatic backups are on/)).toBeVisible();
+  expect(helper.calls).toEqual(['exchange']);
+  // The device keeps only the sealed token, outside the database.
+  expect(await page.evaluate(() => localStorage.getItem('plus-ultra-google'))).toBe(JSON.stringify({ sealed: 'v1.sealed' }));
+
+  // Two hours later, long after Google's one-hour access ran out: a change still backs up by itself.
+  await page.clock.fastForward('02:00:00');
+  await quickAdd(page, 'Rice cakes', '70');
+  await page.clock.fastForward(21_000);
+  await expect.poll(() => backedUpEntries(drive)).toEqual(['Rice cakes']);
+  expect(helper.calls).toEqual(['exchange', 'refresh']);
+  // The backup file never holds the sealed token.
+  expect(drive.file!.content).not.toContain('v1.sealed');
+
+  // Closed before the backup ran: it catches up a few seconds after the app opens again.
+  await quickAdd(page, 'Apple', '80');
+  await page.close({ runBeforeUnload: true });
+  const again = await ctx.newPage();
+  await again.goto('http://localhost:4173/workouts');
+  await expect(again.getByText('Up next')).toBeVisible();
+  await again.clock.fastForward(4_000);
+  await expect.poll(() => backedUpEntries(drive)).toEqual(['Rice cakes', 'Apple']);
+
+  // Google ends the access (signed out there, or the 7-day limit of apps in testing): backups pause and say so,
+  // and one tap turns them back on.
+  helper.refresh = 'revoked';
+  await again.clock.fastForward('02:00:00');
+  await quickAdd(again, 'Toast', '90');
+  await again.clock.fastForward(21_000);
+  await again.getByRole('tab', { name: 'Settings' }).click();
+  await expect(again.getByText(/^Automatic backups are paused: Google needs you to sign in again/)).toBeVisible();
+  helper.refresh = 'ok';
+  await again.getByRole('button', { name: 'Turn on automatic backups' }).click();
+  await expect(again.getByText('Automatic backups are on.')).toBeVisible();
+  expect(backedUpEntries(drive)).toEqual(['Rice cakes', 'Apple', 'Toast']);
+
+  // Signing out revokes it at Google and forgets it on this device.
+  await again.getByRole('button', { name: 'Sign out' }).click();
+  await again.getByRole('button', { name: 'Sign out' }).last().click();
+  await expect(again.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  expect(helper.calls.at(-1)).toBe('revoke');
+  expect(await again.evaluate(() => localStorage.getItem('plus-ultra-google'))).toBeNull();
+  await ctx.close();
 });

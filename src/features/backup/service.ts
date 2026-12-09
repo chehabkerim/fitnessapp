@@ -1,9 +1,12 @@
 // Google Drive backup: one file in the user's own Drive app folder, holding the same JSON as Export.
-// - Backs up automatically ~20 s after changes while a Google token is valid (an hour after a sign-in or a
-//   "Back up now" tap on the web: browsers get no refresh token). Otherwise it waits for a tap.
+// - Automatic: ~20 s after changes, and on opening the app (or coming back to it) with changes not yet backed
+//   up. With the site's token helper (see platform/googleAuth.web.ts) Google's access renews without a tap, so
+//   this always works while the app is open. Without it, only while the last token is valid (an hour after a
+//   sign-in or a "Back up now" tap); then changes wait for a tap.
 // - Skips the upload when the data hasn't changed since the last backup (fingerprint).
 // - Sign-in state lives on this device (kv), never in the database, so it doesn't travel in backups.
 import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { getRepos, onDataChange, validateExport } from '@/db';
 import { dataFingerprint } from '@/lib/backup';
@@ -16,6 +19,8 @@ import { buildExportFile, restoreExportFile } from './exportFile';
 
 const KEY = 'plus-ultra-cloud';
 const AUTO_DELAY_MS = 20_000;
+/** After opening the app (or coming back to it): catch up on changes not yet backed up. */
+const CATCH_UP_DELAY_MS = 3_000;
 
 export interface CloudState {
   email: string | null;
@@ -32,6 +37,10 @@ export interface BackupStatus extends CloudState {
   error: string | null;
   /** Changes made since the last backup that are waiting for a tap (no valid token). */
   waiting: boolean;
+  /** This device renews Google's access by itself: backups are fully automatic. */
+  auto: boolean;
+  /** Automatic renewal can be turned on here (the site's helper is set up); null until known. */
+  autoAvailable: boolean | null;
 }
 
 const empty: CloudState = { email: null, fileId: null, lastBackupAt: null, fingerprint: null };
@@ -44,11 +53,11 @@ function load(): CloudState {
   }
 }
 
-let state: BackupStatus = { ...load(), available: googleAuth.available, busy: null, error: null, waiting: false };
+let state: BackupStatus = { ...load(), available: googleAuth.available, busy: null, error: null, waiting: false, auto: googleAuth.autoRenews(), autoAvailable: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<BackupStatus>) {
-  state = { ...state, ...patch };
+  state = { ...state, ...patch, auto: googleAuth.autoRenews() };
   const { email, fileId, lastBackupAt, fingerprint } = state;
   kv.set(KEY, email ? JSON.stringify({ email, fileId, lastBackupAt, fingerprint }) : null);
   listeners.forEach((l) => l());
@@ -69,11 +78,20 @@ export function useBackupStatus(): BackupStatus {
 
 const message = (e: unknown) => (e instanceof GoogleAuthError || e instanceof DriveError ? e.message : 'Something went wrong. Try again.');
 
-/** A token: the current one, or (from a tap) a new one for the signed-in account. */
+const PAUSED = 'Automatic backups are paused: Google needs you to sign in again. Tap Back up now.';
+
+/** A token: the current one, a renewed one (no tap), or (from a tap) a new one for the signed-in account. */
 async function token(interactive: boolean): Promise<string | null> {
   const valid = googleAuth.validToken();
   if (valid) return valid.accessToken;
-  if (!interactive) return null;
+  const hadAuto = googleAuth.autoRenews();
+  const renewed = await googleAuth.silentToken();
+  if (renewed) return renewed.accessToken;
+  if (!interactive) {
+    // Google refused the renewal (signed out there, access removed, or the 7-day limit of apps in testing).
+    if (hadAuto && !googleAuth.autoRenews()) set({ error: PAUSED });
+    return null;
+  }
   return (await googleAuth.requestToken({ hint: state.email ?? undefined })).accessToken;
 }
 
@@ -196,6 +214,26 @@ export async function deleteBackup(): Promise<boolean> {
   }
 }
 
+/** Checks (once the backup card shows) whether automatic backups can be turned on here. */
+export async function checkAutoBackup() {
+  await googleAuth.preload();
+  set({ autoAvailable: await googleAuth.autoAvailable() });
+}
+
+/** Turns automatic backups on for an account signed in before they existed (from a tap), then backs up. */
+export async function turnOnAutoBackup(): Promise<boolean> {
+  if (!state.email) return false;
+  set({ busy: 'signin', error: null });
+  try {
+    await googleAuth.requestToken({ hint: state.email });
+    set({ busy: null });
+  } catch (e) {
+    set({ busy: null, error: e instanceof GoogleAuthError && e.kind === 'cancelled' ? null : message(e) });
+    return false;
+  }
+  return backupNow({ interactive: true });
+}
+
 /** Signs out on this device. The backup stays in Drive. */
 export async function signOut() {
   await googleAuth.signOut().catch(() => undefined);
@@ -205,19 +243,31 @@ export async function signOut() {
 
 export const clearBackupError = () => set({ error: null });
 
+/** An automatic backup if one can run without a tap; otherwise mark changes as waiting. */
+function autoBackup() {
+  if (!state.email) return;
+  if (googleAuth.validToken() || googleAuth.autoRenews()) void backupNow({ interactive: false });
+  else if (hasUnbackedChanges()) set({ waiting: true });
+}
+
 let started = false;
-/** Automatic backups: after changes, when signed in and a token is still valid. Call once at startup. */
+/**
+ * Automatic backups: ~20 s after changes, and shortly after the app opens or comes back to the front (catching
+ * up on changes from a session that closed before its backup ran). Call once at startup, after the database.
+ */
 export function startAutoBackup() {
   if (started || !googleAuth.available) return;
   started = true;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  onDataChange(() => {
+  const schedule = (ms: number) => {
     if (!state.email) return;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
-      if (googleAuth.validToken()) void backupNow({ interactive: false });
-      else if (hasUnbackedChanges()) set({ waiting: true });
-    }, AUTO_DELAY_MS);
-  });
+      autoBackup();
+    }, ms);
+  };
+  onDataChange(() => schedule(AUTO_DELAY_MS));
+  AppState.addEventListener('change', (s) => s === 'active' && schedule(CATCH_UP_DELAY_MS));
+  schedule(CATCH_UP_DELAY_MS);
 }

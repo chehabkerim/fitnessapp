@@ -41,6 +41,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // The site's functions (the Google token helper): always the network, never cached.
+  if (url.pathname.startsWith('/api/')) return;
 
   // Pages: network first so deploys show up, then the precached page when offline.
   if (req.mode === 'navigate') {

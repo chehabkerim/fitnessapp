@@ -5,7 +5,10 @@ import { GoogleAuthError } from './googleAuthError';
 export const googleAuth: GoogleAuthApi = {
   available: false,
   preload: async () => undefined,
+  autoAvailable: async () => false,
+  autoRenews: () => false,
   validToken: () => null,
+  silentToken: async () => null,
   requestToken: async () => {
     throw new GoogleAuthError('unavailable');
   },

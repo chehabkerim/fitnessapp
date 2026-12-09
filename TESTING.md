@@ -119,9 +119,14 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 
 Your Google account must be a test user in Google Cloud (Google Auth Platform → Audience), and your site's address must be in the web client's Authorized JavaScript origins. Expect a "Google hasn't verified this app" screen: tap Continue.
 
+One-time setup for automatic backups: in Google Cloud (Google Auth Platform → Clients → Plus Ultra web) add a client secret and copy it; in Vercel (your project → Settings → Environment Variables) add `GOOGLE_CLIENT_SECRET` with that value for Production (and Preview if you use it), then redeploy. Never paste it anywhere else.
+
 - [ ] **Sign in:** Settings → Google Drive backup → Sign in with Google. Google's window asks for the account and permission ("See, create and delete its own configuration data in your Google Drive"). Afterwards: "Signed in as …" and "Not backed up yet."
 - [ ] **Back up now:** "Backed up to Google Drive." and "Last backup just now."
-- [ ] **Automatic:** log a food or finish a workout, wait half a minute: "Last backup" updates (within an hour of signing in or tapping Back up now). Later on, the Train tab reminds you after a day with changes; one tap backs up.
+- [ ] **Turn on automatic backups** (once the client secret is in Vercel, see below): Settings → Google Drive backup shows "Turn on automatic backups". Tap it, confirm in Google's window: "Automatic backups are on." (Signing in fresh turns them on straight away.)
+- [ ] **Automatic:** log a food or finish a workout, wait half a minute: "Last backup" updates. Try again the next day, without tapping anything: it still backs up by itself.
+- [ ] **Catch-up:** log something and close the app at once. Open it again: within a few seconds "Last backup just now".
+- [ ] **Paused:** while the Google app is in "Testing", Google ends the automatic access after 7 days. Settings then says "Automatic backups are paused…"; tap Back up now (or Turn on automatic backups) and confirm.
 - [ ] **New device / other browser:** sign in with the same account → "Backup found" → Restore backup → your workouts, food log and photos appear.
 - [ ] **Restore** on the same device replaces the data with the backup (confirm first).
 - [ ] **Delete backup** removes it from Drive (Google Drive → Settings → Manage apps → Plus Ultra shows no hidden data); your data stays on the device.
