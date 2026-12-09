@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, ExerciseTile, Icon, Sheet, Text } from '@/components';
+import { Button, ExerciseTile, Icon, SearchField, Sheet, Text } from '@/components';
 import { useLive } from '@/db';
 import { MUSCLE_LABELS } from '@/lib/domain';
-import { fonts, radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 /** Library as a sheet: search, grouped like the library, multi-select, plus "Create custom exercise". */
 export function ExercisePickerSheet({ visible, onClose, onPick, addTo }: { visible: boolean; onClose(): void; onPick(ids: number[]): void; addTo: 'workout' | 'template' }) {
@@ -24,18 +24,7 @@ export function ExercisePickerSheet({ visible, onClose, onPick, addTo }: { visib
 
   return (
     <Sheet visible={visible} onClose={close} title="Add exercise" full scroll={false}>
-      <View style={[styles.search, { backgroundColor: c.bg, borderColor: c.line }]}>
-        <Icon name="search" size={20} color={c.muted} />
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search exercises"
-          placeholderTextColor={c.muted}
-          accessibilityLabel="Search exercises"
-          style={[styles.searchInput, { color: c.ink }]}
-          autoCorrect={false}
-        />
-      </View>
+      <SearchField tone="bg" value={q} onChangeText={setQ} placeholder="Search exercises" accessibilityLabel="Search exercises" autoCorrect={false} />
       <View style={styles.list}>
         <ScrollView keyboardShouldPersistTaps="handled">
           {groups.map((g) => (
@@ -99,8 +88,6 @@ export function ExercisePickerSheet({ visible, onClose, onPick, addTo }: { visib
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.sm, minHeight: 48 },
-  searchInput: { flex: 1, fontSize: 16, fontFamily: fonts.body, minHeight: 44 },
   list: { flex: 1, marginTop: space.sm },
   groupTitle: { marginTop: space.md, marginBottom: space.xxs },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 60 },

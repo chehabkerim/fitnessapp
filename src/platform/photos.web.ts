@@ -11,12 +11,16 @@ interface StoredPhoto {
 
 const urls = new Map<string, string>();
 
-function pickFile(): Promise<File | null> {
+/**
+ * The browser's picker. `camera` opens the camera straight away on phones; `library` leaves `capture` off, so
+ * phones offer the photo library (iPhone: Photo Library / Take Photo / Choose File).
+ */
+function pickFile(source: 'camera' | 'library'): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.setAttribute('capture', 'environment');
+    if (source === 'camera') input.setAttribute('capture', 'environment');
     input.onchange = () => resolve(input.files?.[0] ?? null);
     input.addEventListener('cancel', () => resolve(null));
     input.click();
@@ -80,8 +84,8 @@ const fromBase64 = (data: string, mime: string) => {
 
 export const photos: PhotoApi = {
   canCapture: true,
-  async capture() {
-    const file = await pickFile();
+  async capture(source = 'camera') {
+    const file = await pickFile(source);
     if (!file) return null;
     const img = await loadImage(file);
     const [thumb, detail] = await Promise.all([encode(draw(img, 'thumb')), encode(draw(img, 'detail'))]);

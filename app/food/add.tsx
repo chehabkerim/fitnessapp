@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Icon, Screen, SegmentedControl, Text } from '@/components';
+import { Button, Card, Icon, Screen, SearchField, SegmentedControl, Text, type IconName } from '@/components';
 import { useLive, useRepos, type FoodRow } from '@/db';
 import { FoodListRow, parseMeal } from '@/features/food/components';
 import { toLocalDate } from '@/lib/dates';
@@ -20,7 +20,6 @@ export default function AddFood() {
   const date = params.date ?? toLocalDate();
   const router = useRouter();
   const repos = useRepos();
-  const { c } = useTheme();
   const [query, setQuery] = useState('');
   const [list, setList] = useState<ListKind>('recent');
   const [online, setOnline] = useState<Online>({ state: 'idle' });
@@ -57,28 +56,23 @@ export default function AddFood() {
 
   return (
     <Screen back title={`Add to ${MEAL_LABELS[meal]}`}>
-      <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.line }]}>
-        <Icon name="search" size={20} color={c.muted} />
-        <TextInput
-          value={query}
-          onChangeText={(t) => {
-            setQuery(t);
-            if (online.state !== 'idle' && online.query !== t.trim()) setOnline({ state: 'idle' });
-          }}
-          onSubmitEditing={searchOnline}
-          returnKeyType="search"
-          placeholder="Search foods"
-          placeholderTextColor={c.muted}
-          accessibilityLabel="Search foods"
-          autoFocus
-          style={[styles.searchInput, { color: c.ink }]}
-        />
-      </View>
+      <SearchField
+        value={query}
+        onChangeText={(t) => {
+          setQuery(t);
+          if (online.state !== 'idle' && online.query !== t.trim()) setOnline({ state: 'idle' });
+        }}
+        onSubmitEditing={searchOnline}
+        returnKeyType="search"
+        placeholder="Search foods"
+        accessibilityLabel="Search foods"
+        autoFocus
+      />
 
       <View style={styles.actions}>
-        <Button label="Scan barcode" icon="camera" kind="secondary" compact onPress={() => go('/food/scan')} />
-        <Button label="Quick add" kind="secondary" compact onPress={() => go('/food/quick')} />
-        <Button label="New food" icon="plus" kind="secondary" compact onPress={() => go('/food/edit')} />
+        <ActionTile icon="camera" label="Scan barcode" short="Scan" onPress={() => go('/food/scan')} />
+        <ActionTile icon="bolt" label="Quick add" onPress={() => go('/food/quick')} />
+        <ActionTile icon="plus" label="New food" onPress={() => go('/food/edit')} />
       </View>
 
       {!q ? (
@@ -97,9 +91,17 @@ export default function AddFood() {
           Your foods
         </Text>
       )}
-      <View style={styles.list}>
-        {local.length ? local.map((f) => <FoodListRow key={f.id} food={f} onPress={() => open(f)} />) : <Text color="muted" style={styles.empty}>{emptyText}</Text>}
-      </View>
+      {local.length ? (
+        <Card padded={false} style={styles.list}>
+          {local.map((f, i) => (
+            <FoodListRow key={f.id} first={i === 0} food={f} onPress={() => open(f)} />
+          ))}
+        </Card>
+      ) : (
+        <Text color="muted" style={styles.empty}>
+          {emptyText}
+        </Text>
+      )}
 
       {q ? (
         <View style={styles.onlineBlock}>
@@ -118,11 +120,11 @@ export default function AddFood() {
               <Button label="Try again" kind="secondary" compact onPress={searchOnline} />
             </View>
           ) : online.results.length ? (
-            <View style={styles.list}>
+            <Card padded={false} style={styles.list}>
               {online.results.map((f, i) => (
-                <FoodListRow key={f.barcode ?? `${f.name}-${i}`} food={{ ...f, servingLabel: f.servingLabel }} onPress={() => pickOnline(f)} />
+                <FoodListRow key={f.barcode ?? `${f.name}-${i}`} first={i === 0} food={{ ...f, servingLabel: f.servingLabel }} onPress={() => pickOnline(f)} />
               ))}
-            </View>
+            </Card>
           ) : (
             <View style={styles.gap}>
               <Text color="muted">Nothing found for “{online.query}”.</Text>
@@ -138,12 +140,30 @@ export default function AddFood() {
   );
 }
 
+/** One of the three ways to add something that isn't in your lists: an even tile with an accent icon. */
+function ActionTile({ icon, label, short, onPress }: { icon: IconName; label: string; short?: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={(s) => [styles.tile, { backgroundColor: s.pressed || (s as { hovered?: boolean }).hovered ? c.raised : c.surface }]}
+    >
+      <Icon name={icon} size={24} color={c.accent} />
+      <Text style={[styles.tileLabel, { color: c.ink }]} numberOfLines={1}>
+        {short ?? label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.md, minHeight: 52 },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 17, minHeight: 48 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.md },
+  actions: { flexDirection: 'row', gap: space.sm, marginVertical: space.md },
+  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xs, minHeight: 84, borderRadius: radius.card, paddingHorizontal: space.xs },
+  tileLabel: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase' },
   heading: { marginTop: space.md, marginBottom: space.xs },
-  list: { marginTop: space.xs },
+  list: { marginTop: space.sm, overflow: 'hidden' },
   empty: { paddingVertical: space.md },
   onlineBlock: { marginTop: space.md },
   gap: { gap: space.sm },

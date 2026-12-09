@@ -101,7 +101,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 ## Profile
 
 - [ ] **Profile tab:** shows "Add your name", "Training since …" (or a nudge before your first workout), a Badges tile with your latest badge and "N / 26", a Days trained tile, and rows for Personal records, Weekly schedule, Exercise library and Google Drive backup. Each opens its screen.
-- [ ] **Edit:** tap Edit (or the avatar): type your name, Add a photo (pick one from your phone), Save. The name and photo show at once; with no photo your initials show in the ring. Remove photo goes back to initials.
+- [ ] **Edit:** tap Edit (or the avatar): type your name, then **Choose from library** (your camera roll) or **Take a photo**, Save. The name and photo show at once; with no photo your initials show in the ring. Remove photo goes back to initials.
 - [ ] **Settings** opens from the gear at the top right. Profile stays lit in the tab bar, and Back returns to Profile. Everything that was in Settings is there.
 - [ ] **Backups:** your name and photo come back after Export → Reset → Import, and after a Google Drive restore.
 - [ ] **Looks:** cards have no outline, the tab bar floats as a rounded pill, and Train's links are a list (Weekly schedule, Exercise library, Start an empty workout).

@@ -14,3 +14,4 @@ export { LineChart } from './LineChart';
 export { ExerciseTile, ExerciseHero, MuscleTile, usePhotoUrl } from './ExerciseVisual';
 export { Placeholder } from './Placeholder';
 export { NavRow } from './NavRow';
+export { SearchField } from './SearchField';

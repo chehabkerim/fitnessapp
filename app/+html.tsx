@@ -37,5 +37,7 @@ html { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) { [role="button"], [role="tab"], [role="checkbox"], [role="radio"] { transition: none; } }
 *:focus { outline: none; }
 *:focus-visible { outline: 2px solid var(--pu-focus) !important; outline-offset: 2px; border-radius: 6px; }
+/* Inputs inside a field that draws its own focus border (SearchField). */
+[data-bare]:focus-visible { outline: none !important; }
 input { font-size: 16px; }
 `;

@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SegmentedControl, Text } from '@/components';
+import { Icon, SegmentedControl, Text } from '@/components';
 import type { FoodRow } from '@/db';
 import { MEAL_LABELS, MEALS, type FoodUnit, type Meal } from '@/lib/domain';
 import { formatGrams, formatKcal, macroSplit, type Nutrients } from '@/lib/nutrition';
-import { fonts, radius, space, useTheme } from '@/theme';
+import { fonts, space, useTheme } from '@/theme';
 
 export const parseMeal = (v: string | undefined): Meal => (MEALS as readonly string[]).includes(v ?? '') ? (v as Meal) : 'breakfast';
 
@@ -20,26 +20,52 @@ export function foodBasisLabel(f: Pick<FoodRow, 'basis' | 'measure' | 'kcal' | '
 
 export const unitLabel = (unit: FoodUnit) => (unit === 'g' ? 'Grams' : unit === 'ml' ? 'Millilitres' : 'Servings');
 
-/** A food in a list: name, brand and what its calories are given per. */
-export function FoodListRow({ food, onPress, detail }: { food: Pick<FoodRow, 'name' | 'brand' | 'basis' | 'measure' | 'kcal' | 'servingLabel'>; onPress: () => void; detail?: string }) {
+/** What a food's calories are given per: "per 100 g", "per 1 bar", "per serving". */
+export function foodPerLabel(f: Pick<FoodRow, 'basis' | 'measure' | 'servingLabel'>): string {
+  if (f.basis === 'per100') return `per 100 ${f.measure}`;
+  return `per ${f.servingLabel && !/^\d/.test(f.servingLabel) ? f.servingLabel : 'serving'}`;
+}
+
+/**
+ * A food in a list (several sit in one Card, padded={false}): name, brand, and its calories on the right with
+ * what they're given per. `first` leaves out the divider above it.
+ */
+export function FoodListRow({ food, onPress, first }: { food: Pick<FoodRow, 'name' | 'brand' | 'basis' | 'measure' | 'kcal' | 'servingLabel'>; onPress: () => void; first?: boolean }) {
   const { c } = useTheme();
-  const sub = [food.brand, detail ?? foodBasisLabel(food)].filter(Boolean).join(' · ');
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${food.name}${food.brand ? `, ${food.brand}` : ''}, ${foodBasisLabel(food)}`}
-      style={(s) => [styles.row, { borderBottomColor: c.line, backgroundColor: s.pressed ? c.raised : 'transparent' }]}
-    >
-      <View style={styles.flex}>
-        <Text variant="label" numberOfLines={2}>
-          {food.name}
-        </Text>
-        <Text variant="caption" color="muted" numberOfLines={1}>
-          {sub}
-        </Text>
-      </View>
-    </Pressable>
+    <View>
+      {first ? null : <View style={[styles.divider, { backgroundColor: c.line }]} />}
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${food.name}${food.brand ? `, ${food.brand}` : ''}, ${foodBasisLabel(food)}`}
+        style={(s) => [styles.row, { backgroundColor: s.pressed || (s as { hovered?: boolean }).hovered ? c.raised : 'transparent' }]}
+      >
+        <View style={styles.flex}>
+          <Text variant="label" numberOfLines={2}>
+            {food.name}
+          </Text>
+          {food.brand ? (
+            <Text variant="caption" color="muted" numberOfLines={1}>
+              {food.brand}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.kcalCol}>
+          <Text style={[styles.rowKcal, { color: c.ink }]} numeric>
+            {formatKcal(food.kcal)}
+            <Text variant="caption" color="muted">
+              {' '}
+              kcal
+            </Text>
+          </Text>
+          <Text variant="caption" color="muted" numberOfLines={1}>
+            {foodPerLabel(food)}
+          </Text>
+        </View>
+        <Icon name="forward" size={16} color={c.muted} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -101,7 +127,10 @@ export function NutrientSummary({ n, label = 'kcal' }: { n: Nutrients; label?: s
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  row: { minHeight: 56, paddingVertical: space.sm, paddingHorizontal: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', borderRadius: radius.row },
+  row: { minHeight: 64, paddingVertical: space.sm, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: space.md },
+  kcalCol: { alignItems: 'flex-end', maxWidth: 130 },
+  rowKcal: { fontFamily: fonts.cond700, fontSize: 20, lineHeight: 24 },
   footer: { paddingHorizontal: space.md, paddingTop: space.sm, borderTopWidth: StyleSheet.hairlineWidth },
   summary: { gap: space.md },
   kcalRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.xs },

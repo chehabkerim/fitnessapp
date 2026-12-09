@@ -26,9 +26,15 @@ test('profile: name and photo, your numbers, the way into Settings, and it all s
   // Name and photo.
   await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('  Kerim   Chehab ');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Add a photo', exact: true }).click()]);
+  // From the photo library (no camera forced): the picker has no capture attribute.
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose from library' }).click()]);
+  expect(await chooser.element().getAttribute('capture')).toBeNull();
   await chooser.setFiles('public/icons/icon-512.png');
-  await expect(page.getByRole('button', { name: 'Change photo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
+  // Take a photo asks for the camera.
+  const [camera] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Take a photo' }).click()]);
+  expect(await camera.element().getAttribute('capture')).toBe('environment');
+  await camera.setFiles([]);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kerim Chehab' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Your photo. Edit profile' })).toBeVisible();

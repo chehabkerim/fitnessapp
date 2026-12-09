@@ -8,7 +8,7 @@ import { Text } from './Text';
 export function SegmentedControl<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   const { c } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segment, { backgroundColor: c.raised }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.segment, { backgroundColor: c.surface }]}>
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -19,7 +19,8 @@ export function SegmentedControl<T extends string>({ value, options, onChange, l
             aria-checked={selected}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
-            style={[styles.segItem, selected && { backgroundColor: c.surface, borderColor: c.accent, borderWidth: 1.5 }]}
+            // Selected: a filled pill (raised on the darker track) with accent text; no outline.
+            style={[styles.segItem, selected && { backgroundColor: c.raised, borderColor: c.line }]}
           >
             <Text variant="label" color={selected ? 'accentText' : 'muted'} style={styles.segLabel}>
               {o.label}

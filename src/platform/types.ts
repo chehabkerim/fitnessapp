@@ -28,8 +28,8 @@ export interface RestCueApi {
 export interface PhotoApi {
   /** Whether this platform can take/pick photos in this phase. */
   canCapture: boolean;
-  /** Opens the camera/library picker; resolves to a new photo id, or null if cancelled. */
-  capture(): Promise<string | null>;
+  /** Opens the camera (default) or the photo library; resolves to a new photo id, or null if cancelled. */
+  capture(source?: 'camera' | 'library'): Promise<string | null>;
   url(photoId: string, size: 'thumb' | 'detail'): Promise<string | null>;
   remove(photoId: string): Promise<void>;
   exportAll(ids: string[]): Promise<Record<string, { thumb: { mime: string; data: string }; detail: { mime: string; data: string } }>>;

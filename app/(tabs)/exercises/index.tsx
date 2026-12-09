@@ -1,16 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Divider, EquipmentGlyph, ExerciseTile, Icon, Screen, SectionTitle, Text } from '@/components';
+import { Button, Card, Divider, EquipmentGlyph, ExerciseTile, Icon, Screen, SearchField, SectionTitle, Text } from '@/components';
 import { useLive, useRepos, type ExerciseRow } from '@/db';
 import { EQUIPMENT_LABELS, MUSCLE_LABELS } from '@/lib/domain';
-import { fonts, radius, space, useTheme } from '@/theme';
+import { space, useTheme } from '@/theme';
 
 export default function Exercises() {
   const router = useRouter();
   const repos = useRepos();
-  const { c } = useTheme();
   const [q, setQ] = useState('');
   const groups = useLive((r) => r.exercises.library(q), [q]);
   const archived = useLive((r) => r.exercises.archived());
@@ -19,10 +18,7 @@ export default function Exercises() {
 
   return (
     <Screen title="Exercises" inTabs back right={<Button label="New exercise" icon="plus" kind="ghost" compact onPress={() => router.push('/exercise/edit')} />}>
-      <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.line }]}>
-        <Icon name="search" size={20} color={c.muted} />
-        <TextInput value={q} onChangeText={setQ} placeholder="Search exercises" placeholderTextColor={c.muted} accessibilityLabel="Search exercises" style={[styles.input, { color: c.ink }]} autoCorrect={false} />
-      </View>
+      <SearchField value={q} onChangeText={setQ} placeholder="Search exercises" accessibilityLabel="Search exercises" autoCorrect={false} />
       {q && empty && <Text color="muted" style={styles.none}>No exercises match “{q}”.</Text>}
       {groups.map((g) => (
         <View key={g.key}>
@@ -96,8 +92,6 @@ function LibraryRow({ exercise: e, onPress }: { exercise: ExerciseRow; onPress()
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.xs, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.sm, minHeight: 48 },
-  input: { flex: 1, fontSize: 16, fontFamily: fonts.body, minHeight: 44 },
   none: { marginTop: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 2 },

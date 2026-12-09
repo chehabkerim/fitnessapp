@@ -153,10 +153,10 @@ function EditProfile({ visible, onClose, name, photoId }: { visible: boolean; on
     if (visible) setDraft(name ?? '');
   }
 
-  const choosePhoto = async () => {
+  const choosePhoto = async (source: 'library' | 'camera') => {
     setBusy(true);
     try {
-      const id = await photos.capture();
+      const id = await photos.capture(source);
       if (!id) return;
       if (photoId) await photos.remove(photoId);
       repos.settings.update({ profilePhotoId: id });
@@ -179,8 +179,9 @@ function EditProfile({ visible, onClose, name, photoId }: { visible: boolean; on
       <View style={styles.editPhoto}>
         <Avatar name={cleanName(draft)} photoId={photoId} size={88} />
         {photos.canCapture ? (
-          <View style={styles.flex}>
-            <Button label={photoId ? 'Change photo' : 'Add a photo'} kind="secondary" compact loading={busy} onPress={() => void choosePhoto()} />
+          <View style={[styles.flex, styles.photoButtons]}>
+            <Button label="Choose from library" icon="profile" kind="secondary" compact disabled={busy} onPress={() => void choosePhoto('library')} />
+            <Button label="Take a photo" icon="camera" kind="secondary" compact disabled={busy} onPress={() => void choosePhoto('camera')} />
             {photoId ? <Button label="Remove photo" kind="ghost" compact onPress={() => void removePhoto()} /> : null}
           </View>
         ) : (
@@ -228,6 +229,7 @@ const styles = StyleSheet.create({
   ring: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   editPhoto: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
+  photoButtons: { gap: space.xs, alignItems: 'flex-start' },
   inputLabel: { marginBottom: space.xxs },
   input: { fontFamily: fonts.body, fontSize: 17, minHeight: 52, borderRadius: radius.row, borderWidth: 1, paddingHorizontal: space.md },
   hint: { marginTop: space.xs, marginBottom: space.md },
