@@ -1,5 +1,5 @@
 import type { Muscle } from './domain';
-import { smallView, type FigureView } from './muscles';
+import { smallView, smallZone, type FigureView, type FigureZone } from './muscles';
 
 export type VisualSize = 'small' | 'large';
 
@@ -13,7 +13,7 @@ export interface VisualSource {
 export type ExerciseVisual =
   | { kind: 'photo'; photoId: string; size: VisualSize }
   | { kind: 'illustration'; key: string; size: VisualSize }
-  | { kind: 'figure'; views: FigureView[]; primary: Muscle[]; secondary: Muscle[]; size: VisualSize };
+  | { kind: 'figure'; views: FigureView[]; zone: FigureZone; primary: Muscle[]; secondary: Muscle[]; size: VisualSize };
 
 /** Future hand-made illustrations keyed by exercise slug. Empty for now. */
 export const ILLUSTRATIONS: Record<string, string> = {};
@@ -26,11 +26,12 @@ export function getExerciseVisual(ex: VisualSource, size: VisualSize): ExerciseV
   if (ex.photoId) return { kind: 'photo', photoId: ex.photoId, size };
   const illustration = ex.slug ? ILLUSTRATIONS[ex.slug] : undefined;
   if (illustration) return { kind: 'illustration', key: illustration, size };
-  const views: FigureView[] = size === 'large' ? ['front', 'back'] : [smallView(ex.primaryMuscles, ex.secondaryMuscles)];
-  return { kind: 'figure', views, primary: ex.primaryMuscles, secondary: ex.secondaryMuscles, size };
+  const { primaryMuscles: primary, secondaryMuscles: secondary } = ex;
+  if (size === 'large') return { kind: 'figure', views: ['front', 'back'], zone: 'upper', primary, secondary, size };
+  return { kind: 'figure', views: [smallView(primary, secondary)], zone: smallZone(primary, secondary), primary, secondary, size };
 }
 
 /** Figure shown beneath a photo on the detail screen. */
 export function figureFor(ex: VisualSource): Extract<ExerciseVisual, { kind: 'figure' }> {
-  return { kind: 'figure', views: ['front', 'back'], primary: ex.primaryMuscles, secondary: ex.secondaryMuscles, size: 'large' };
+  return { kind: 'figure', views: ['front', 'back'], zone: 'upper', primary: ex.primaryMuscles, secondary: ex.secondaryMuscles, size: 'large' };
 }

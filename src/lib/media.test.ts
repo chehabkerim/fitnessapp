@@ -1,5 +1,5 @@
 import { getExerciseVisual } from './media';
-import { smallView } from './muscles';
+import { smallView, smallZone } from './muscles';
 import { shouldShowInstallNudge } from './nudge';
 import { newPhotoId } from './ids';
 
@@ -9,7 +9,21 @@ describe('muscle figure view', () => {
     expect(smallView(['lats'], ['biceps', 'rear_delts'])).toBe('back');
     expect(smallView(['triceps'], [])).toBe('back');
     expect(smallView(['triceps'], ['chest', 'front_delts'])).toBe('front'); // weighted dips differ from pushdowns
-    expect(smallView(['side_delts'], ['traps'])).toBe('front'); // tie → front
+    expect(smallView(['side_delts'], ['traps'])).toBe('front'); // upper traps show half from the front
+    expect(smallView(['quads'], ['glutes', 'hamstrings'])).toBe('front');
+    expect(smallView(['hamstrings'], ['glutes'])).toBe('back');
+    expect(smallView(['lower_back'], ['glutes'])).toBe('back');
+    expect(smallView(['abs'], ['obliques'])).toBe('front');
+    expect(smallView([], [])).toBe('front'); // tie → front
+  });
+
+  it('crops small tiles to the legs only when they outweigh the upper body', () => {
+    expect(smallZone(['lats'], ['biceps'])).toBe('upper');
+    expect(smallZone(['quads'], ['glutes', 'hamstrings'])).toBe('lower');
+    expect(smallZone(['calves'], [])).toBe('lower');
+    expect(smallZone(['hamstrings'], ['lower_back', 'glutes'])).toBe('lower'); // 2 + 1 against 1
+    expect(smallZone(['glutes'], ['lower_back', 'abs'])).toBe('upper'); // 2 against 2: tie → upper
+    expect(smallZone([], [])).toBe('upper');
   });
 });
 
@@ -19,7 +33,7 @@ describe('getExerciseVisual', () => {
     expect(getExerciseVisual({ ...base, photoId: 'ph_1' }, 'small')).toEqual({ kind: 'photo', photoId: 'ph_1', size: 'small' });
   });
   it('falls back to the figure: one view small, both large', () => {
-    expect(getExerciseVisual(base, 'small')).toMatchObject({ kind: 'figure', views: ['back'] });
+    expect(getExerciseVisual(base, 'small')).toMatchObject({ kind: 'figure', views: ['back'], zone: 'upper' });
     expect(getExerciseVisual(base, 'large')).toMatchObject({ kind: 'figure', views: ['front', 'back'] });
   });
 });

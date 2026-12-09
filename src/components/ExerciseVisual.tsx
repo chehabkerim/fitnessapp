@@ -31,7 +31,7 @@ export function ExerciseTile({ exercise, px }: { exercise: VisualSource & { name
       {v.kind === 'photo' ? (
         url ? <Image source={{ uri: url }} style={{ width: inner, height: inner }} accessibilityLabel={`Photo of ${exercise.name}`} /> : null
       ) : v.kind === 'figure' ? (
-        <MuscleMap view={v.views[0]!} primary={v.primary} secondary={v.secondary} size="small" px={inner} gapColor={c.tileBg} />
+        <MuscleMap view={v.views[0]!} zone={v.zone} primary={v.primary} secondary={v.secondary} size="small" px={inner} />
       ) : null}
     </View>
   );
@@ -44,7 +44,6 @@ export function MuscleTile({ primary, secondary = [], px, label }: { primary: Vi
 
 /** Detail header: photo (if any) with the front/back figure beneath. */
 export function ExerciseHero({ exercise, figureHeight = 280 }: { exercise: VisualSource & { name: string }; figureHeight?: number }) {
-  const { c } = useTheme();
   const v = getExerciseVisual(exercise, 'large');
   const url = usePhotoUrl(v.kind === 'photo' ? v.photoId : null, 'detail');
   return (
@@ -54,7 +53,7 @@ export function ExerciseHero({ exercise, figureHeight = 280 }: { exercise: Visua
       ) : null}
       <View style={styles.pair}>
         {(['front', 'back'] as const).map((view) => (
-          <MuscleMap key={view} view={view} primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} size="large" px={figureHeight} gapColor={c.bg} />
+          <MuscleMap key={view} view={view} primary={exercise.primaryMuscles} secondary={exercise.secondaryMuscles} size="large" px={figureHeight} />
         ))}
       </View>
     </View>

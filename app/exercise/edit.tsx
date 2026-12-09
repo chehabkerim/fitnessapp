@@ -5,12 +5,9 @@ import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Button, IconButton, MuscleMap, Screen, SectionTitle, SegmentedControl, Text, Toggle, usePhotoUrl } from '@/components';
 import { useLive, useRepos, type ExerciseRow } from '@/db';
 import { EQUIPMENT, EQUIPMENT_LABELS, LOG_TYPE_LABELS, LOG_TYPES, MUSCLE_LABELS, MUSCLES, type Equipment, type LogType, type Muscle } from '@/lib/domain';
-import { REGION_VISIBILITY } from '@/lib/muscles';
 import { photos } from '@/platform/photos';
 import { fonts, radius, space, useTheme } from '@/theme';
 
-const HIGHLIGHTABLE = MUSCLES.filter((m) => REGION_VISIBILITY.front[m] != null || REGION_VISIBILITY.back[m] != null);
-const OTHER = MUSCLES.filter((m) => !HIGHLIGHTABLE.includes(m));
 const REST = [45, 60, 90, 120, 180];
 
 export default function ExerciseEditor() {
@@ -116,19 +113,11 @@ function ExerciseForm({ existing, addTo }: { existing?: ExerciseRow; addTo?: str
       </Text>
       <View style={styles.preview}>
         {(['front', 'back'] as const).map((v) => (
-          <MuscleMap key={v} view={v} primary={primary} secondary={secondary} size="large" px={200} gapColor={c.bg} />
+          <MuscleMap key={v} view={v} primary={primary} secondary={secondary} size="large" px={200} />
         ))}
       </View>
       <View style={styles.chips}>
-        {HIGHLIGHTABLE.map((m) => (
-          <Chip key={m} label={MUSCLE_LABELS[m]} on={primary.includes(m)} half={secondary.includes(m)} onPress={() => cycle(m)} />
-        ))}
-      </View>
-      <Text variant="caption" color="muted" style={styles.hint}>
-        Other muscles (not highlighted on the figure yet)
-      </Text>
-      <View style={styles.chips}>
-        {OTHER.map((m) => (
+        {MUSCLES.map((m) => (
           <Chip key={m} label={MUSCLE_LABELS[m]} on={primary.includes(m)} half={secondary.includes(m)} onPress={() => cycle(m)} />
         ))}
       </View>

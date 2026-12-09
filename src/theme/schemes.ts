@@ -26,6 +26,15 @@ export interface SchemeBase {
   second?: string;
 }
 
+/**
+ * The muscle figure's own colours, the same in every scheme: the owner's muscle atlas (Figma, see
+ * design/muscle-atlas). Tones run from the silhouette (0) to the lightest muscle (5); `line` separates them.
+ */
+export const FIGURE = {
+  tones: ['#38424A', '#46535D', '#4B5862', '#4E5B65', '#53616B', '#586670'],
+  line: '#303A42',
+} as const;
+
 const NEUTRAL: Omit<SchemeBase, 'accent'> = {
   bg: '#0E0E10',
   surface: '#17171A',
@@ -35,7 +44,7 @@ const NEUTRAL: Omit<SchemeBase, 'accent'> = {
   outline: '#3A3A40',
   ink: '#F4F1EA',
   muted: '#A09C94',
-  figureBody: '#2A2A2E',
+  figureBody: FIGURE.tones[0],
 };
 
 export interface SchemeDef {
@@ -60,7 +69,7 @@ export const SCHEMES: Record<ColorScheme, SchemeDef> = {
       outline: '#3A3A3D',
       ink: '#FFFFFF',
       muted: '#9A9A9E',
-      figureBody: '#2A2A2C',
+      figureBody: FIGURE.tones[0],
       accent: '#FFFFFF',
     },
   },
@@ -115,7 +124,8 @@ export function buildColors(b: SchemeBase) {
     cardBorder: b.line,
     tileBg: b.current,
     figureBody: b.figureBody,
-    figurePrimary: accent,
-    figureSecondary: mix(accent, b.figureBody, 0.45),
+    // The highlight: the accent, softened slightly toward the figure so it sits in the drawing.
+    figurePrimary: accentGraphic(mix(accent, FIGURE.tones[5], 0.15), [b.figureBody]),
+    figureSecondary: mix(mix(accent, FIGURE.tones[5], 0.15), b.figureBody, 0.45),
   };
 }

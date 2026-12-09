@@ -1,9 +1,8 @@
 // Domain vocabulary shared by the database schema, business logic and UI.
 
 export const MUSCLES = [
-  // accurate, highlightable regions used by the seeded library
+  // every key is a region of the muscle figure (src/components/MuscleMap/atlas.ts)
   'upper_chest', 'chest', 'front_delts', 'side_delts', 'rear_delts', 'traps', 'upper_back', 'lats', 'biceps', 'triceps', 'forearms',
-  // valid for custom exercises; drawn as body shape only for now
   'abs', 'obliques', 'lower_back', 'glutes', 'quads', 'hamstrings', 'adductors', 'calves',
 ] as const;
 export type Muscle = (typeof MUSCLES)[number];

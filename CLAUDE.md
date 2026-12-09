@@ -56,7 +56,7 @@ One token object per scheme in `src/theme`: `schemes.ts` holds the base values a
 | outline | #3A3A40 | #3A3A40 | #3A3A40 | #3A3A3D | #3A3A40 |
 | text (`ink`) | #F4F1EA | #F4F1EA | #F4F1EA | #FFFFFF | #F4F1EA |
 | secondary (`muted`) | #A09C94 | #A09C94 | #A09C94 | #9A9A9E | #A09C94 |
-| figureBody | #2A2A2E | #2A2A2E | #2A2A2E | #2A2A2C | #2A2A2E |
+| figureBody (atlas slate) | #38424A | #38424A | #38424A | #38424A | #38424A |
 | accent | #39FF14 | #2EE6FF | #E4FF1A | #FFFFFF | #FF6B5A |
 | primary (main buttons) | = accent | #8E48C0 (brand purple) | = accent | = accent | = accent |
 
@@ -72,7 +72,7 @@ Derived tokens (pure functions in `/src/lib/theme`, with tests):
 - `onAccent`: whichever of #0E0E10 or #FFFFFF has the higher contrast on the accent.
 - `accentText` (accent ink): the accent lightened toward white until it reaches ≥ 4.5:1 on bg, surface, raised and the current row. Used for all small accent text.
 - `accent` itself is lightened only if it would fall below 3:1 as a graphic. None of the five schemes needs this; it matters for Custom colours.
-- `figureSecondary`: the accent mixed 45% toward figureBody.
+- `figurePrimary`: the accent mixed 15% toward the atlas's lightest tone, kept at 3:1 on figureBody. `figureSecondary`: that mixed 45% toward figureBody.
 - `listText` (text mixed halfway to secondary) and `times` (the "×" grey) are derived and lifted to 4.5:1.
 - `src/theme/contrast.test.ts` checks every text/background pair in every scheme (4.5:1 small text, 3:1 large text and UI graphics). It fails the build if one misses, and prints the ratios table.
 
@@ -224,7 +224,7 @@ Appearance:
   - **Arms:** Tricep Pushdown, Weighted Dips, Lateral Raise, Shoulder Press, Hammer Curl, Preacher Curl, Bicep Curl.
   - Every template exercise is 3 sets × 8–12 reps.
 - Exercise fields:
-  - `primary_muscles` / `secondary_muscles`: JSON arrays of MuscleMap region keys.
+  - `primary_muscles` / `secondary_muscles`: JSON arrays of muscle keys (every key is a region of the muscle figure).
   - `equipment`: dumbbell, machine, cable, ez_bar, bodyweight, barbell, kettlebell or other.
   - `log_type`: weight_reps, reps, bodyweight_added or duration. With `bodyweight_added`, reps are required and the weight input is optional and labelled "added".
   - `load_mode`: total or per_dumbbell. With per_dumbbell, the input is labelled "kg each" / "lb each", volume counts the weight ×2, and PRs show the weight as entered ("22.5 kg each").
@@ -235,24 +235,14 @@ Appearance:
   1. Your own photo.
   2. An illustration (the mapping is empty for now).
   3. The MuscleMap.
-- Muscle figure (/src/components/MuscleMap):
-  - Original drawing; the design source is in /design/muscle-figure. The earlier outline figure is archived in /design/archive.
-  - Style: in the tradition of a classic gym muscle chart, but drawn from scratch.
-    - A solid filled silhouette with heroic but anatomically plausible proportions: broad shoulders, a clear V-taper, thick arms.
-    - Muscles are separated only by thin gaps in the background colour. There are no outlines and no face details; the head is a simple solid shape.
-    - The abs have only two simple separations, drawn at large size only.
-  - Colours come from the active scheme's tokens: body `figureBody`, primary `figurePrimary`, secondary `figureSecondary` (see Design direction).
-  - Gap colour: always the colour of the surface the figure sits on.
-  - Separately fillable regions: upper_chest, chest, front_delts, side_delts, rear_delts, traps, upper_back, lats, biceps (brachialis shares it), triceps, forearms.
-    - Lats are two wings either side of the spine, tapering towards the waist; the lower back between them stays body colour.
-    - The front view shows the lateral head of the triceps as a thin outer strip.
-  - Every other area is body shape only. The keys abs, obliques, lower_back, glutes, quads, hamstrings and calves stay valid for custom exercises but aren't highlighted yet.
-  - Views: front and back.
-  - Small size (56px library, 44px workout cards):
-    - A square crop from chin to belt, so the torso and arms fill the tile's width and the head is mostly out of frame.
-    - No internal separations except the gaps around filled regions.
-    - View choice: score = 2 × primary + secondary regions visible in that view. Partly visible regions (the front triceps strip) count half, and ties go to front.
-  - Large size (detail screen): full front and back side by side.
+- Muscle figure (/src/components/MuscleMap): the owner's own "Muscle atlas", drawn in the "Plus Ultra" Figma file (frame "Muscle atlas").
+  - Design source: `design/muscle-atlas/front.svg` and `back.svg` (exported from Figma, viewBox 0 0 180 486; the example highlight in Figma swapped back to the neutral greys). `node scripts/gen-atlas.mjs` turns them into `src/components/MuscleMap/atlas.ts` (don't edit that by hand). The earlier figures are archived in /design/archive (`muscle-figure-solid`, `muscle-map-outline`).
+  - Style: full front and back bodies in slate grey with every muscle drawn as its own shape (tones 0–5 in `FIGURE`, src/theme/schemes.ts, the same in every scheme), separated by thin `FIGURE.line` strokes. Each SVG group is one muscle on one side ("Pectorals · R"); the generator merges the sides.
+  - Highlights: primary `figurePrimary` (the scheme accent, softened 15% toward the figure, kept at 3:1 on the body), secondary `figureSecondary` (that mixed 45% toward the body). A highlighted muscle keeps the drawing's shading: each tone step darker in the atlas is 12% darker.
+  - Every muscle key is a region: upper_chest and chest share Pectorals; front_delts and side_delts share Front and side deltoids (front view); rear_delts; traps (upper trapezius from the front, trapezius from the back); upper_back = Rhomboids; lats; lower_back = Spinal erectors; biceps (plus its edge from the back); triceps (back only); forearms (flexors front, extensors back); abs; obliques (plus the rear edge); glutes (maximus and medius); quads; hamstrings; adductors; calves (front calf; gastrocnemius and soleus from the back). Serratus, hands, hip flexors, knees, tibialis and feet are drawn but never highlighted. `atlas.test.ts` keeps the drawing, the muscle keys and `REGION_VISIBILITY` in sync.
+  - Small size (44–84px tiles): a square crop of one view. Upper zone (shoulders to hips, with the forearms) unless leg muscles outweigh the rest (`smallZone`, ties go to upper), then hips to calves.
+    - View choice: score = 2 × primary + secondary regions visible in that view. Partly visible regions (upper traps from the front, the biceps edge and obliques from the back, the front calf) count half, and ties go to front.
+  - Large size (detail screen, exercise edit): full front and back side by side.
 - Equipment glyphs: geometric, at most 4 strokes, 1.5px stroke at every size, readable at 20px. There are glyphs for dumbbell, cable, machine and kettlebell. Bodyweight, barbell, EZ bar and Other are text only; the barbell and EZ bar glyphs were dropped because they aren't readable at 20px.
 - Photos:
   - Never store image data in SQLite. On web the photos live in a separate IndexedDB store; on native, in the file system. Both are keyed by `photo_id`.

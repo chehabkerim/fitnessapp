@@ -4,6 +4,8 @@
 import { COLOR_SCHEMES, type ColorScheme } from '../lib/domain';
 import { buildColors, SCHEMES } from './schemes';
 
+export { FIGURE } from './schemes';
+
 export type ColorKey = keyof ReturnType<typeof buildColors>;
 export type Colors = { [K in ColorKey]: string };
 

@@ -1,15 +1,20 @@
-import { memo } from 'react';
-import Svg, { Ellipse, G, Path } from 'react-native-svg';
+import { memo, useMemo } from 'react';
+import Svg, { Path } from 'react-native-svg';
 
 import type { Muscle } from '../../lib/domain';
 import { MUSCLE_LABELS } from '../../lib/domain';
-import type { FigureView } from '../../lib/muscles';
-import { useTheme } from '../../theme';
-import { HEAD, SHAPES, VIEWBOX } from './geometry';
+import type { FigureView, FigureZone } from '../../lib/muscles';
+import { mix } from '../../lib/theme';
+import { FIGURE, useTheme } from '../../theme';
+import { ATLAS, ATLAS_VIEWBOX, type AtlasPath } from './atlas';
 
-// Small tiles crop chin-to-belt so the torso and arms fill the width.
-const SMALL_CROP = { x: 22, y: 44, size: 156 };
-const MIRROR = `translate(${VIEWBOX.w},0) scale(-1,1)`;
+// Small tiles show a square crop: shoulders to hips with the forearms, or hips to calves.
+const CROPS: Record<FigureZone, { x: number; y: number; size: number }> = {
+  upper: { x: -16, y: 46, size: 212 },
+  lower: { x: -10, y: 236, size: 200 },
+};
+// A highlighted muscle keeps the drawing's shading: each tone step darker in the atlas is this much darker.
+const SHADE_STEP = 0.12;
 
 export interface MuscleMapProps {
   view: FigureView;
@@ -18,47 +23,33 @@ export interface MuscleMapProps {
   size: 'small' | 'large';
   /** Tile side for small; figure height for large. */
   px: number;
-  /** Colour of the separation gaps: the surface the figure sits on. */
-  gapColor: string;
+  /** Small only: which part of the figure the tile shows. */
+  zone?: FigureZone;
 }
 
-function MuscleMapImpl({ view, primary, secondary, size, px, gapColor }: MuscleMapProps) {
+type Shape = AtlasPath & { fill: string };
+
+function MuscleMapImpl({ view, primary, secondary, size, px, zone = 'upper' }: MuscleMapProps) {
   const { c } = useTheme();
-  const s = SHAPES[view];
   const large = size === 'large';
-  const fillFor = (k: Muscle) => (primary.includes(k) ? c.figurePrimary : secondary.includes(k) ? c.figureSecondary : c.figureBody);
-  const regions = Object.entries(s.regions) as [Muscle, string][];
 
-  const vb = large ? `0 0 ${VIEWBOX.w} ${VIEWBOX.h}` : `${SMALL_CROP.x} ${SMALL_CROP.y} ${SMALL_CROP.size} ${SMALL_CROP.size}`;
-  const width = large ? (px * VIEWBOX.w) / VIEWBOX.h : px;
-  const unitsPerPx = large ? VIEWBOX.h / px : SMALL_CROP.size / px;
-  const sw = (large ? 1.2 : 0.9) * unitsPerPx;
+  const shapes = useMemo(() => {
+    const atlas = ATLAS[view];
+    const tone = (p: AtlasPath) => (p.line ? 'none' : FIGURE.tones[p.tone ?? 0]!);
+    const out: Shape[] = atlas.base.map((p) => ({ ...p, fill: tone(p) }));
+    for (const r of atlas.regions) {
+      const highlight = r.muscles.some((m) => primary.includes(m)) ? c.figurePrimary : r.muscles.some((m) => secondary.includes(m)) ? c.figureSecondary : null;
+      const top = Math.max(...r.paths.map((p) => p.tone ?? 0));
+      for (const p of r.paths) {
+        out.push({ ...p, fill: highlight && !p.line ? mix(highlight, FIGURE.line, (top - (p.tone ?? 0)) * SHADE_STEP) : tone(p) });
+      }
+    }
+    return out;
+  }, [view, primary, secondary, c.figurePrimary, c.figureSecondary]);
 
-  const half = large ? (
-    <>
-      {[...s.base, ...s.body].map((d, i) => (
-        <Path key={`b${i}`} d={d} fill={c.figureBody} stroke={gapColor} strokeWidth={sw} strokeLinejoin="round" />
-      ))}
-      {s.largeLines.map((d, i) => (
-        <Path key={`l${i}`} d={d} fill="none" stroke={gapColor} strokeWidth={sw} strokeLinecap="round" />
-      ))}
-      {regions.map(([k, d]) => (
-        <Path key={k} d={d} fill={fillFor(k)} stroke={gapColor} strokeWidth={sw} strokeLinejoin="round" />
-      ))}
-    </>
-  ) : (
-    // Small: one solid silhouette; only highlighted regions get gaps so they read as clear shapes.
-    <>
-      {[...s.base, ...s.body].map((d, i) => (
-        <Path key={`b${i}`} d={d} fill={c.figureBody} />
-      ))}
-      {regions
-        .filter(([k]) => primary.includes(k) || secondary.includes(k))
-        .map(([k, d]) => (
-          <Path key={k} d={d} fill={fillFor(k)} stroke={gapColor} strokeWidth={sw} strokeLinejoin="round" />
-        ))}
-    </>
-  );
+  const crop = CROPS[zone];
+  const vb = large ? `0 0 ${ATLAS_VIEWBOX.w} ${ATLAS_VIEWBOX.h}` : `${crop.x} ${crop.y} ${crop.size} ${crop.size}`;
+  const width = large ? (px * ATLAS_VIEWBOX.w) / ATLAS_VIEWBOX.h : px;
 
   const label = `${view === 'front' ? 'Front' : 'Back'} view. Primary: ${primary.map((m) => MUSCLE_LABELS[m]).join(', ') || 'none'}${
     secondary.length ? `. Secondary: ${secondary.map((m) => MUSCLE_LABELS[m]).join(', ')}` : ''
@@ -66,9 +57,9 @@ function MuscleMapImpl({ view, primary, secondary, size, px, gapColor }: MuscleM
 
   return (
     <Svg width={width} height={px} viewBox={vb} accessibilityRole="image" accessibilityLabel={label}>
-      <G>{half}</G>
-      <G transform={MIRROR}>{half}</G>
-      <Ellipse cx={HEAD.cx} cy={HEAD.cy} rx={HEAD.rx} ry={HEAD.ry} fill={c.figureBody} stroke={large ? gapColor : 'none'} strokeWidth={sw} />
+      {shapes.map((s, i) => (
+        <Path key={i} d={s.d} fill={s.fill} stroke={FIGURE.line} strokeWidth={s.w} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
     </Svg>
   );
 }
