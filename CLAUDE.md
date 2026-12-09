@@ -258,6 +258,7 @@ Appearance:
   - Never store image data in SQLite. On web the photos live in a separate IndexedDB store; on native, in the file system. Both are keyed by `photo_id`.
   - Each photo is kept at two sizes: a thumbnail (~160px) and a detail image (~800px wide). WebP where the browser can encode it; Safari can't, so it falls back to JPEG.
   - JSON export and import include photos as base64.
+  - Add one from the photo library or take one with the camera (exercise detail: buttons and the ⋯ menu; exercise edit). A photo that can't be used says why.
   - A photo replaces the MuscleMap as the thumbnail. The detail screen shows the photo with the MuscleMap beneath it.
   - Native photo capture needs expo-image-picker and expo-image-manipulator, so it is deferred to Phase 5.
 

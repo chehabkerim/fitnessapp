@@ -70,3 +70,22 @@ test('profile: name and photo, your numbers, the way into Settings, and it all s
   await expect(page.getByRole('button', { name: 'Add a photo. Edit profile' })).toContainText('KC');
   await ctx.close();
 });
+
+test('exercise photo: from the library or the camera', async () => {
+  const ctx = await launch(newProfileDir());
+  const page = await openApp(ctx);
+  await page.goto(`${BASE}/exercises`);
+  await page.getByRole('button', { name: /^Lat Pulldown/ }).click();
+  const [camera] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Take a photo' }).click()]);
+  expect(await camera.element().getAttribute('capture')).toBe('environment');
+  await camera.setFiles([]);
+  const [library] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Photo from library' }).click()]);
+  expect(await library.element().getAttribute('capture')).toBeNull();
+  await library.setFiles('public/icons/icon-512.png');
+  // With a photo, the add buttons go; the menu offers replacing it either way.
+  await expect(page.getByRole('button', { name: 'Photo from library' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Exercise options' }).click();
+  await expect(page.getByRole('button', { name: 'Replace with a photo from library' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replace with a new photo' })).toBeVisible();
+  await ctx.close();
+});

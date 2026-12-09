@@ -34,6 +34,16 @@ function ExerciseForm({ existing, addTo }: { existing?: ExerciseRow; addTo?: str
   const [cues, setCues] = useState(existing?.cues.join('\n') ?? '');
   const [photoId, setPhotoId] = useState<string | null>(existing?.photoId ?? null);
   const photoUrl = usePhotoUrl(photoId, 'thumb');
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const pick = async (source: 'library' | 'camera') => {
+    setPhotoError(null);
+    try {
+      const p = await photos.capture(source);
+      if (p) setPhotoId(p);
+    } catch (e) {
+      setPhotoError(e instanceof Error && e.message ? e.message : 'That photo couldn’t be used. Try another one.');
+    }
+  };
 
   const cycle = (m: Muscle) => {
     if (primary.includes(m)) {
@@ -147,9 +157,15 @@ function ExerciseForm({ existing, addTo }: { existing?: ExerciseRow; addTo?: str
           <SectionTitle>Photo</SectionTitle>
           <View style={styles.photoRow}>
             {photoUrl ? <Image source={{ uri: photoUrl }} style={styles.photo} accessibilityLabel="Exercise photo" /> : null}
-            <Button label={photoId ? 'Replace photo' : 'Add a photo'} icon="camera" kind="secondary" compact onPress={async () => { const p = await photos.capture(); if (p) setPhotoId(p); }} />
+            <Button label="From library" icon="profile" kind="secondary" compact onPress={() => void pick('library')} />
+            <Button label="Take a photo" icon="camera" kind="secondary" compact onPress={() => void pick('camera')} />
             {photoId && <IconButton icon="trash" label="Remove photo" onPress={() => setPhotoId(null)} />}
           </View>
+          {photoError ? (
+            <Text color="danger" accessibilityLiveRegion="polite">
+              {photoError}
+            </Text>
+          ) : null}
         </>
       )}
     </Screen>
@@ -186,6 +202,6 @@ const styles = StyleSheet.create({
   hint: { marginBottom: space.sm },
   preview: { flexDirection: 'row', justifyContent: 'center', gap: space.xl, marginBottom: space.md },
   cues: { borderWidth: 1, borderRadius: radius.md, minHeight: 120, padding: space.sm, fontFamily: fonts.body, fontSize: 16, textAlignVertical: 'top' },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  photoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   photo: { width: 56, height: 56, borderRadius: radius.md },
 });

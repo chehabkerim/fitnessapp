@@ -104,7 +104,7 @@ export default function Settings() {
       </View>
       <SecretTap onUnlock={() => setDevTools(true)}>
         <Text color="muted">
-          Version {Constants.expoConfig?.version ?? '0.1.0'} (build {String(Constants.expoConfig?.extra?.build ?? 'local')}) · Everything stays on this device. No account, no tracking.
+          Version {Constants.expoConfig?.version ?? '0.1.0'} (build {String(Constants.expoConfig?.extra?.build ?? 'local')}) · Your log stays on this device, plus your own Google Drive if you turn on backup. No ads, no tracking.
         </Text>
       </SecretTap>
       {devTools ? <DevTools /> : null}

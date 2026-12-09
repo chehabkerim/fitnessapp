@@ -24,6 +24,7 @@ export default function ExerciseDetail() {
   const units = useLive((r) => r.settings.get().units);
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   if (!exercise) {
     return (
@@ -57,20 +58,30 @@ export default function ExerciseDetail() {
           .map((p) => ({ x: p.s.startedAt, y: p.best, label: formatDay(p.s.date).slice(4) }))
       : [];
 
-  const takePhoto = async () => {
-    setBusy(true);
+  // From the photo library or the camera. The buttons don't lock while the picker is open (closing it without a
+  // choice must not leave them disabled); a photo that can't be used says why.
+  const takePhoto = async (source: 'library' | 'camera') => {
+    setPhotoError(null);
     try {
-      const pid = await photos.capture();
+      const pid = await photos.capture(source);
       if (!pid) return;
+      setBusy(true);
       if (exercise.photoId) await photos.remove(exercise.photoId);
       repos.exercises.setPhoto(exercise.id, pid);
+    } catch (e) {
+      setPhotoError(e instanceof Error && e.message ? e.message : 'That photo couldn’t be used. Try another one.');
     } finally {
       setBusy(false);
     }
   };
 
   const menuActions = [
-    ...(photos.canCapture ? [{ label: exercise.photoId ? 'Replace photo' : 'Add a photo', onPress: () => void takePhoto() }] : []),
+    ...(photos.canCapture
+      ? [
+          { label: exercise.photoId ? 'Replace with a photo from library' : 'Add a photo from library', onPress: () => void takePhoto('library') },
+          { label: exercise.photoId ? 'Replace with a new photo' : 'Take a photo', onPress: () => void takePhoto('camera') },
+        ]
+      : []),
     ...(exercise.photoId ? [{ label: 'Remove photo', onPress: () => { void photos.remove(exercise.photoId!); repos.exercises.setPhoto(exercise.id, null); } }] : []),
     { label: 'Edit exercise', onPress: () => router.push({ pathname: '/exercise/edit', params: { id: String(exercise.id) } }) },
     { label: 'Archive exercise', destructive: true, onPress: () => { repos.exercises.setArchived(exercise.id, true); router.back(); } },
@@ -96,8 +107,16 @@ export default function ExerciseDetail() {
       </View>
 
       {photos.canCapture && !exercise.photoId && (
-        <Button label="Add your own photo" icon="camera" kind="secondary" compact onPress={() => void takePhoto()} loading={busy} style={styles.photoBtn} />
+        <View style={styles.photoBtns}>
+          <Button label="Photo from library" icon="profile" kind="secondary" compact onPress={() => void takePhoto('library')} loading={busy} />
+          <Button label="Take a photo" icon="camera" kind="secondary" compact onPress={() => void takePhoto('camera')} />
+        </View>
       )}
+      {photoError ? (
+        <Text color="danger" accessibilityLiveRegion="polite" style={styles.photoBtn}>
+          {photoError}
+        </Text>
+      ) : null}
 
       {exercise.cues.length > 0 && (
         <>
@@ -185,6 +204,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' },
   facts: { gap: space.sm, marginTop: space.lg },
   photoBtn: { marginTop: space.md, alignSelf: 'flex-start' },
+  photoBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
   prGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   prCard: { flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderRadius: radius.card, padding: space.md, gap: space.xxs },
   prValue: { fontFamily: fonts.cond800i, fontSize: 28, lineHeight: 34 },
