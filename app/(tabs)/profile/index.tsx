@@ -147,19 +147,28 @@ function EditProfile({ visible, onClose, name, photoId }: { visible: boolean; on
   const { c } = useTheme();
   const [draft, setDraft] = useState(name ?? '');
   const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [seen, setSeen] = useState(visible);
   if (visible !== seen) {
     setSeen(visible);
-    if (visible) setDraft(name ?? '');
+    if (visible) {
+      setDraft(name ?? '');
+      setPhotoError(null);
+    }
   }
 
+  // Busy only once a photo is being processed would be nicer, but the picker can't say when it opens; so the
+  // buttons never lock (a picker closed without a choice must not leave them disabled).
   const choosePhoto = async (source: 'library' | 'camera') => {
-    setBusy(true);
+    setPhotoError(null);
     try {
       const id = await photos.capture(source);
       if (!id) return;
+      setBusy(true);
       if (photoId) await photos.remove(photoId);
       repos.settings.update({ profilePhotoId: id });
+    } catch (e) {
+      setPhotoError(e instanceof Error && e.message ? e.message : 'That photo couldn’t be used. Try another one.');
     } finally {
       setBusy(false);
     }
@@ -180,8 +189,8 @@ function EditProfile({ visible, onClose, name, photoId }: { visible: boolean; on
         <Avatar name={cleanName(draft)} photoId={photoId} size={88} />
         {photos.canCapture ? (
           <View style={[styles.flex, styles.photoButtons]}>
-            <Button label="Choose from library" icon="profile" kind="secondary" compact disabled={busy} onPress={() => void choosePhoto('library')} />
-            <Button label="Take a photo" icon="camera" kind="secondary" compact disabled={busy} onPress={() => void choosePhoto('camera')} />
+            <Button label="Choose from library" icon="profile" kind="secondary" compact loading={busy} onPress={() => void choosePhoto('library')} />
+            <Button label="Take a photo" icon="camera" kind="secondary" compact onPress={() => void choosePhoto('camera')} />
             {photoId ? <Button label="Remove photo" kind="ghost" compact onPress={() => void removePhoto()} /> : null}
           </View>
         ) : (
@@ -190,6 +199,11 @@ function EditProfile({ visible, onClose, name, photoId }: { visible: boolean; on
           </Text>
         )}
       </View>
+      {photoError ? (
+        <Text color="danger" accessibilityLiveRegion="polite" style={styles.photoError}>
+          {photoError}
+        </Text>
+      ) : null}
       <Text variant="label" color="muted" style={styles.inputLabel}>
         Name
       </Text>
@@ -230,6 +244,7 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   editPhoto: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
   photoButtons: { gap: space.xs, alignItems: 'flex-start' },
+  photoError: { marginBottom: space.sm },
   inputLabel: { marginBottom: space.xxs },
   input: { fontFamily: fonts.body, fontSize: 17, minHeight: 52, borderRadius: radius.row, borderWidth: 1, paddingHorizontal: space.md },
   hint: { marginTop: space.xs, marginBottom: space.md },

@@ -21,29 +21,43 @@ function pickFile(source: 'camera' | 'library'): Promise<File | null> {
     input.type = 'file';
     input.accept = 'image/*';
     if (source === 'camera') input.setAttribute('capture', 'environment');
-    input.onchange = () => resolve(input.files?.[0] ?? null);
-    input.addEventListener('cancel', () => resolve(null));
+    // iOS Safari only reports the choice to an input that's in the page: a detached one can be dropped while the
+    // photo picker is open, and then nothing happens. Kept off-screen, and removed once answered.
+    input.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;';
+    input.tabIndex = -1;
+    input.setAttribute('aria-hidden', 'true');
+    let answered = false;
+    const answer = (file: File | null) => {
+      if (answered) return;
+      answered = true;
+      input.remove();
+      resolve(file);
+    };
+    input.addEventListener('change', () => answer(input.files?.[0] ?? null));
+    input.addEventListener('cancel', () => answer(null));
+    document.body.appendChild(input);
     input.click();
   });
 }
 
-async function loadImage(file: Blob): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(file);
-  try {
+/** Loads a picked file as an image. Waits for `load` (decode() can reject big phone photos in Safari). */
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
     const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new PhotoError('That photo couldn’t be opened. Try another one, or a screenshot of it.'));
     img.src = url;
-    await img.decode();
-    return img;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  });
 }
+
+/** A photo that couldn't be used, with a message to show. */
+export class PhotoError extends Error {}
 
 function encode(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((webp) => {
       if (webp && webp.type === 'image/webp') return resolve(webp);
-      canvas.toBlob((jpeg) => (jpeg ? resolve(jpeg) : reject(new Error('Could not encode image'))), 'image/jpeg', 0.85);
+      canvas.toBlob((jpeg) => (jpeg ? resolve(jpeg) : reject(new PhotoError('That photo couldn’t be resized on this device. Try another one.'))), 'image/jpeg', 0.85);
     }, 'image/webp', 0.85);
   });
 }
@@ -87,11 +101,19 @@ export const photos: PhotoApi = {
   async capture(source = 'camera') {
     const file = await pickFile(source);
     if (!file) return null;
-    const img = await loadImage(file);
-    const [thumb, detail] = await Promise.all([encode(draw(img, 'thumb')), encode(draw(img, 'detail'))]);
-    const id = newPhotoId();
-    await idbPut('photos', id, { thumb, detail } satisfies StoredPhoto);
-    return id;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(url);
+      if (!img.naturalWidth || !img.naturalHeight) throw new PhotoError('That photo couldn’t be opened. Try another one.');
+      const [thumb, detail] = await Promise.all([encode(draw(img, 'thumb')), encode(draw(img, 'detail'))]);
+      const id = newPhotoId();
+      await idbPut('photos', id, { thumb, detail } satisfies StoredPhoto).catch(() => {
+        throw new PhotoError('The photo couldn’t be saved on this device. Check there’s free space and try again.');
+      });
+      return id;
+    } finally {
+      URL.revokeObjectURL(url); // after drawing: Safari may still read it until then
+    }
   },
   async url(photoId, size) {
     const key = `${photoId}:${size}`;

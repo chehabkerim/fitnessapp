@@ -26,10 +26,19 @@ test('profile: name and photo, your numbers, the way into Settings, and it all s
   // Name and photo.
   await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
   await page.getByRole('textbox', { name: 'Name' }).fill('  Kerim   Chehab ');
-  // From the photo library (no camera forced): the picker has no capture attribute.
+  // A file that isn't a readable image says so (instead of nothing happening).
+  const [broken] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose from library' }).click()]);
+  await broken.setFiles({ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not really a photo') });
+  await expect(page.getByText(/^That photo couldn’t be opened/)).toBeVisible();
+
+  // From the photo library (no camera forced): the picker has no capture attribute, and it's in the page while
+  // choosing (iPhones drop the answer of a detached one), then removed.
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Choose from library' }).click()]);
   expect(await chooser.element().getAttribute('capture')).toBeNull();
+  expect(await chooser.element().evaluate((el) => el.isConnected)).toBe(true);
   await chooser.setFiles('public/icons/icon-512.png');
+  await expect(page.getByText(/^That photo couldn’t be opened/)).toHaveCount(0);
+  await expect.poll(() => page.locator('input[type="file"]').count()).toBe(0);
   await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
   // Take a photo asks for the camera.
   const [camera] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Take a photo' }).click()]);
