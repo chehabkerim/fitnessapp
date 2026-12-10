@@ -16,10 +16,11 @@ test('Home opens first: today’s workout, a morning weigh-in, food today and th
   await expect(page.getByText('Up next')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Back & Chest' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Food today: nothing logged yet. Open Food' })).toBeVisible();
-  // The streak bar: this week's days, and a weekly streak (weeks in a row with 2+ workouts; rest days never break it).
-  await expect(page.getByRole('button', { name: /^This week\. Monday: rest; .*Thursday \(today\): rest; .*Open calendar$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Weekly streak: 0 weeks in a row with 2 or more workouts\. Train twice this week to start a streak\. Open Two-Week Run badge$/ })).toBeVisible();
-  await expect(page.getByText('Train twice this week to start a streak.')).toBeVisible();
+  // The day streak (a workout, food or a weigh-in keeps a day), and below the tiles, this week's training.
+  await expect(page.getByRole('button', { name: /^Day streak: 0 days in a row with something logged\. Log a workout, food or your weight today to start a streak\. This week: Monday: nothing logged; .*Thursday \(today\): nothing logged; .*Open calendar$/ })).toBeVisible();
+  await expect(page.getByText('Log a workout, food or your weight today to start a streak.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^This week: 0 days trained\. Open calendar$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thursday 10 December, today' })).toBeVisible();
 
   // Log this morning's weight (desktop types; phones get a number pad). A typo is refused.
   await page.getByRole('button', { name: 'Log weight' }).click();
@@ -31,6 +32,9 @@ test('Home opens first: today’s workout, a morning weigh-in, food today and th
   await box.press('Enter');
   await expect(page.getByRole('button', { name: /^Body weight: 78\.4 kg\. Logged today\. Open weight$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log today' })).toHaveCount(0);
+  // A weigh-in is enough to keep the day.
+  await expect(page.getByText('Logged today. Your streak has started.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Day streak: 1 day in a row.*Thursday \(today\): logged weight; .*Open calendar$/ })).toBeVisible();
 
   // Yesterday too (the sheet offers today or yesterday), prefilled with the last weigh-in.
   await page.getByRole('button', { name: /^Body weight/ }).click();
@@ -67,10 +71,11 @@ test('Home opens first: today’s workout, a morning weigh-in, food today and th
   await page.getByRole('button', { name: 'Discard them and finish' }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.goto(BASE);
-  await expect(page.getByText('1 more workout this week starts a streak.')).toBeVisible();
-  await expect(page.getByRole('button', { name: /Thursday \(today\): trained; .*Open calendar$/ })).toBeVisible();
-  // The flame opens the next Consistency badge.
-  await page.getByRole('button', { name: /^Weekly streak: / }).click();
-  await expect(page.getByRole('heading', { name: 'Two-Week Run' })).toBeVisible();
+  await expect(page.getByText('Logged today. Your streak has started.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Day streak: 1 day in a row.*Thursday \(today\): logged workout; .*Open calendar$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^This week: 1 day trained\. Open calendar$/ })).toBeVisible();
+  // The streak bar opens the History calendar.
+  await page.getByRole('button', { name: /^Day streak: / }).click();
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
   await ctx.close();
 });

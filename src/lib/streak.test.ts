@@ -1,57 +1,47 @@
-import { nextStreakBadge, streakMessage, weekStreak } from './streak';
+import { bestDayStreak, dayStreak, streakMessage } from './streak';
 
-// 2026-12-10 is a Thursday; its week starts Monday 7 December.
 const TODAY = '2026-12-10';
 
-describe('weekStreak', () => {
-  it('is zero with no workouts', () => {
-    expect(weekStreak([], TODAY)).toEqual({ weeks: 0, thisWeek: 0, counted: false, toGo: 2 });
+describe('dayStreak', () => {
+  it('is zero with nothing logged', () => {
+    expect(dayStreak([], TODAY)).toEqual({ days: 0, loggedToday: false });
   });
 
-  it('counts weeks in a row with 2+ workouts, keeping last week’s run alive while this week is in progress', () => {
-    const dates = [
-      '2026-11-17', '2026-11-19', // week of 16 Nov
-      '2026-11-23', '2026-11-26', // week of 23 Nov
-      '2026-11-30', '2026-12-04', // week of 30 Nov
-      '2026-12-08', // this week: one so far
-    ];
-    expect(weekStreak(dates, TODAY)).toEqual({ weeks: 3, thisWeek: 1, counted: false, toGo: 1 });
-    // A second workout this week extends it.
-    expect(weekStreak([...dates, '2026-12-10'], TODAY)).toEqual({ weeks: 4, thisWeek: 2, counted: true, toGo: 0 });
+  it('counts days in a row with anything logged, including today', () => {
+    expect(dayStreak(['2026-12-08', '2026-12-09', '2026-12-10'], TODAY)).toEqual({ days: 3, loggedToday: true });
   });
 
-  it('rest days never break it; a week with fewer than two workouts does', () => {
-    // Twice a week with days off between: still a run.
-    expect(weekStreak(['2026-11-30', '2026-12-06', '2026-12-07', '2026-12-08'], TODAY).weeks).toBe(2);
-    // Last week had one workout: the run before it no longer reaches today.
-    expect(weekStreak(['2026-11-23', '2026-11-24', '2026-12-01'], TODAY).weeks).toBe(0);
+  it('keeps yesterday’s run alive until today is over', () => {
+    expect(dayStreak(['2026-12-07', '2026-12-08', '2026-12-09'], TODAY)).toEqual({ days: 3, loggedToday: false });
   });
 
-  it('counts workouts, like the badges: two in one day make a week count', () => {
-    expect(weekStreak(['2026-12-09', '2026-12-09'], TODAY)).toMatchObject({ weeks: 1, counted: true });
+  it('a day with nothing logged ends the run before it', () => {
+    expect(dayStreak(['2026-12-05', '2026-12-06', '2026-12-08', '2026-12-09'], TODAY).days).toBe(2);
+    expect(dayStreak(['2026-12-05', '2026-12-06', '2026-12-08'], TODAY).days).toBe(0); // nothing yesterday or today
+    expect(dayStreak(['2026-12-05', '2026-12-06', '2026-12-10'], TODAY)).toEqual({ days: 1, loggedToday: true });
   });
 
-  it('ignores dates after today', () => {
-    expect(weekStreak(['2026-12-10', '2026-12-11'], TODAY)).toMatchObject({ thisWeek: 1, counted: false });
+  it('ignores duplicates (a workout and a meal the same day) and future dates', () => {
+    expect(dayStreak(['2026-12-09', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12'], TODAY)).toEqual({ days: 2, loggedToday: true });
+  });
+
+  it('runs across months and years', () => {
+    expect(dayStreak(['2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01').days).toBe(3);
+  });
+});
+
+describe('bestDayStreak', () => {
+  it('finds the longest run', () => {
+    expect(bestDayStreak([])).toBe(0);
+    expect(bestDayStreak(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-05', '2026-11-06'])).toBe(3);
   });
 });
 
 describe('streakMessage', () => {
   it('says what keeps it going, never what was lost', () => {
-    expect(streakMessage({ weeks: 0, thisWeek: 0, counted: false, toGo: 2 })).toBe('Train twice this week to start a streak.');
-    expect(streakMessage({ weeks: 0, thisWeek: 1, counted: false, toGo: 1 })).toBe('1 more workout this week starts a streak.');
-    expect(streakMessage({ weeks: 3, thisWeek: 1, counted: false, toGo: 1 })).toBe('1 more workout this week makes it 4 weeks in a row.');
-    expect(streakMessage({ weeks: 3, thisWeek: 0, counted: false, toGo: 2 })).toBe('2 more workouts this week make it 4 weeks in a row.');
-    expect(streakMessage({ weeks: 1, thisWeek: 2, counted: true, toGo: 0 })).toBe('This week counts. Your streak has started.');
-    expect(streakMessage({ weeks: 4, thisWeek: 3, counted: true, toGo: 0 })).toBe('This week counts. 4 weeks in a row.');
-  });
-});
-
-describe('nextStreakBadge', () => {
-  it('points at the next Consistency badge', () => {
-    expect(nextStreakBadge(0).id).toBe('two_week_run');
-    expect(nextStreakBadge(2).id).toBe('month_strong');
-    expect(nextStreakBadge(51).id).toBe('year_of_iron');
-    expect(nextStreakBadge(60).id).toBe('year_of_iron');
+    expect(streakMessage({ days: 0, loggedToday: false })).toBe('Log a workout, food or your weight today to start a streak.');
+    expect(streakMessage({ days: 4, loggedToday: false })).toBe('Log a workout, food or your weight today to make it 5 days.');
+    expect(streakMessage({ days: 1, loggedToday: true })).toBe('Logged today. Your streak has started.');
+    expect(streakMessage({ days: 5, loggedToday: true })).toBe('Logged today. 5 days in a row.');
   });
 });

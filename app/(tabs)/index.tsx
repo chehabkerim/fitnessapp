@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Card, ElapsedText, Icon, MuscleTile, Screen, Text } from '@/components';
 import { useLive } from '@/db';
+import { WeekStrip } from '@/features/history/Calendar';
 import { StreakBar } from '@/features/home/StreakBar';
 import { Avatar } from '@/features/profile/Avatar';
 import { WeightCard } from '@/features/weight/WeightCard';
@@ -18,7 +19,7 @@ import { fonts, space, useTheme } from '@/theme';
 /** "Tomorrow" → "tomorrow", "Next Monday" → "next Monday"; weekday names keep their capital. */
 const inline = (label: string) => label.replace(/^(Tomorrow|Next)\b/, (w) => w.toLowerCase());
 
-/** Home: today at a glance. Your week and weekly streak, what to train, this morning's weight, and what you've eaten. */
+/** Home: today at a glance. Your day streak, what to train, this morning's weight, what you've eaten, and this week's training. */
 export default function Home() {
   const router = useRouter();
   const { c } = useTheme();
@@ -29,6 +30,8 @@ export default function Home() {
   const food = useLive((r) => r.diary.day(today), [today]);
 
   const workoutDates = history.map((h) => h.workout.date);
+  const workoutsByDate = new Map<string, number>();
+  for (const d of workoutDates) workoutsByDate.set(d, (workoutsByDate.get(d) ?? 0) + 1);
   const upNext = plan.kind === 'free' || plan.kind === 'today' ? plan.upNext : null;
   const alsoToday = plan.kind === 'today' ? plan.alsoToday : 0;
 
@@ -135,6 +138,7 @@ export default function Home() {
         </Card>
       </View>
 
+      <WeekStrip workoutsByDate={workoutsByDate} today={today} />
       {sheet}
     </Screen>
   );
