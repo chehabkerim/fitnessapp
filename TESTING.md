@@ -16,7 +16,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] Purple appears nowhere else in the app: buttons, banners and highlights all use the scheme colour.
 
 ### Train tab
-- [ ] The bottom tabs are Train, Food, History, Progress and Profile, in a floating rounded bar, with the active one in the scheme colour. There is no Today tab.
+- [ ] The bottom tabs are Home, Train, Food, History and Progress, in a floating rounded bar, with the active one in the scheme colour. The app opens on Home.
 - [ ] The date line shows today, and "N THIS WEEK" updates after you finish a workout.
 - [ ] With a workout in progress, a Resume card sits at the top.
 - [ ] Without a weekly schedule, the Up next card shows the template you did least recently, with a full-width START WORKOUT button filled in the scheme colour. The other template has an outlined START.
@@ -70,7 +70,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 
 ## Progress (workouts)
 
-- [ ] **Empty:** on a fresh install, the Progress tab (between History and Exercises) says "Log your first workout to see progress here."
+- [ ] **Empty:** on a fresh install, the Progress tab (the last tab) says "Log your first workout to see progress here."
 - [ ] **Import your gym log:** Settings → About, tap the version line five times. A Developer card appears. "Import gym log (JSON)" → pick `gym-log-2026.json`. It reports the sessions and sets imported, exercises added and names kept as their own exercises. Run it again: "Nothing new to import", nothing doubled in History.
 - [ ] **Header and tiles:** about 211 sessions and 106 PRs this year; the biggest jump named. Tiles: Sessions, PRs, Completion %, Lifts up 50%+ of N.
 - [ ] **Lift progression:** Preacher Curl starts at 24 and peaks at 66.3 kg (+176%); Lat Pulldown 52 → 81.3 kg. The best point is marked; tap or drag on the chart to read any session (weight × reps, date). Muscle-group tabs switch the lift pills.
@@ -85,7 +85,7 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 
 ## Food log
 
-- [ ] **Tabs:** Train, Food, History, Progress, Profile, in a floating bar. The exercise library opens from Train ("Exercise library") and its back arrow returns to Train.
+- [ ] **Tabs:** Home, Train, Food, History, Progress, in a floating bar. The exercise library opens from Train ("Exercise library") and its back arrow returns to Train.
 - [ ] **Empty day:** Food shows 0 kcal and "Nothing logged yet today." No targets or "remaining" anywhere.
 - [ ] **Search:** Add food → type a product name and press Enter (or "Search Open Food Facts"). Results show brand and kcal per 100 g / per serving. Pick one: the amount screen shows live calories and macros; switch Servings ↔ Grams and the amount converts.
 - [ ] **Barcode:** Add food → Scan barcode → allow the camera → point it at a product. It opens the product straight away. Try one Open Food Facts doesn't know: "Not in Open Food Facts" → Create this food, with the barcode filled in. Scan it again later: it's found instantly, even offline.
@@ -98,11 +98,23 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 - [ ] **Offline:** with no signal, searching says "No connection. Your saved foods still work offline." and your saved foods, recents and favourites still work.
 - [ ] **Backup:** Export → Reset → Import brings the food log back.
 
+## Home and body weight
+
+- [ ] **Home** opens first: the date, HOME and your photo or initials (top right, opens Profile). Below: today's workout (Planned today / Up next with Start workout, or Done for today / Rest day with the next planned day), a Weight tile, a Food today tile and This week (Mo–Su with ticks, dots and today boxed).
+- [ ] **Start from Home:** Start workout opens the workout, like Train. With a workout running, Home shows Resume workout instead.
+- [ ] **Log this morning's weight:** on Home tap Log weight (Log today once you have weigh-ins). On a phone a number pad opens with your last weight filled in; use ±0.1 / ±0.5 or type it, then Save weight. The Weight tile shows it with the 7-day change, and the Log button goes away until tomorrow.
+- [ ] **Typo check:** try 7.8 kg: it asks for a weight between 20 and 400 kg. Commas work (78,4).
+- [ ] **Forgot yesterday?** In the sheet pick Yesterday. Logging a day that already has a weigh-in says "Saving replaces it."
+- [ ] **Weight screen** (tap the Weight tile, or Body weight on Progress or Profile): last weigh-in, 7-day average, 7- and 30-day change, the chart (grey dots = weigh-ins, line = 7-day average; tap it to read a day), 1M / 3M / 6M / 1Y / All, Change / Lowest / Highest, and the list. Tap a weigh-in to edit or delete it.
+- [ ] **Units:** switch to lb in Settings: every weight shows in lb to 0.1 (78.4 kg = 172.8 lb).
+- [ ] **Everywhere it shows:** History → a day you weighed in shows "Weight 78.4 kg". Export → Reset → Import brings the weigh-ins back; so does a Drive restore.
+- [ ] **Food tile:** with nothing logged it says "Nothing logged yet" with Add food; after logging, it shows kcal and P / C / F grams.
+
 ## Profile
 
-- [ ] **Profile tab:** shows "Add your name", "Training since …" (or a nudge before your first workout), a Badges tile with your latest badge and "N / 26", a Days trained tile, and rows for Personal records, Weekly schedule, Exercise library and Google Drive backup. Each opens its screen.
+- [ ] **Profile** (tap your photo or initials at the top of Home; Back returns to Home): shows "Add your name", "Training since …" (or a nudge before your first workout), a Badges tile with your latest badge and "N / 26", a Days trained tile, and rows for Personal records, Body weight, Weekly schedule, Exercise library and Google Drive backup. Each opens its screen.
 - [ ] **Edit:** tap Edit (or the avatar): type your name, then **Choose from library** (your camera roll) or **Take a photo**, Save. The name and photo show at once; with no photo your initials show in the ring. Remove photo goes back to initials.
-- [ ] **Settings** opens from the gear at the top right. Profile stays lit in the tab bar, and Back returns to Profile. Everything that was in Settings is there.
+- [ ] **Settings** opens from the gear at the top right. Home stays lit in the tab bar, and Back returns to Profile. Everything that was in Settings is there.
 - [ ] **Backups:** your name and photo come back after Export → Reset → Import, and after a Google Drive restore.
 - [ ] **Looks:** cards have no outline, the tab bar floats as a rounded pill, and Train's links are a list (Weekly schedule, Exercise library, Start an empty workout).
 

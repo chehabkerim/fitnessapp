@@ -6,12 +6,11 @@ import { Button, Card, ElapsedText, Icon, MuscleTile, NavRow, Screen, Text } fro
 import { useLive, useRepos } from '@/db';
 import { formatVolumeIn } from '@/features/workouts/format';
 import { useStartWorkout } from '@/features/workouts/useStartWorkout';
-import { useNow } from '@/hooks/useNow';
-import { toLocalDate } from '@/lib/dates';
+import { useTodayPlan } from '@/features/workouts/useTodayPlan';
 import { formatFullDate } from '@/lib/format';
 import { shouldShowInstallNudge } from '@/lib/nudge';
 import { relativeDayLabel } from '@/lib/schedule';
-import { lastDoneLabel, trainPlan, weekTotals } from '@/lib/train';
+import { lastDoneLabel, weekTotals } from '@/lib/train';
 import { unitLabel } from '@/lib/units';
 import { install } from '@/platform/install';
 import { BadgesNoticeCard, NextBadgeCard } from '@/features/badges/TrainBadgeCards';
@@ -28,21 +27,11 @@ export default function Train() {
   const repos = useRepos();
   const { start, sheet } = useStartWorkout();
   const active = useLive((r) => r.workouts.active());
-  const templates = useLive((r) => r.templates.list());
-  const history = useLive((r) => r.workouts.history());
   const units = useLive((r) => r.settings.get().units);
   const state = useLive((r) => r.appState.get());
-  const schedule = useLive((r) => r.schedule.versions());
   const standalone = useSyncExternalStore(install.subscribe, install.isStandalone, () => true);
-  const now = useNow(60_000);
-  const today = toLocalDate(new Date(now));
+  const { plan, today, now, history } = useTodayPlan();
 
-  const plan = trainPlan(
-    templates.map((t) => ({ ...t, id: t.template.id, name: t.template.name, position: t.template.position })),
-    history.map((h) => ({ templateId: h.workout.templateId, name: h.workout.name, date: h.workout.date, startedAt: h.workout.startedAt })),
-    schedule,
-    today,
-  );
   const upNext = plan.kind === 'free' || plan.kind === 'today' ? plan.upNext : null;
   const others = plan.others;
   const week = weekTotals(history.map((h) => ({ date: h.workout.date, volume: h.volume, setsCompleted: h.setsCompleted })), today);

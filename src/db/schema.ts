@@ -231,6 +231,18 @@ export const scheduleItems = sqliteTable(
   (t) => [index('schedule_items_schedule_idx').on(t.scheduleId, t.weekday, t.position), check('schedule_items_weekday_ck', sql`${t.weekday} between 1 and 7`)],
 );
 
+/** Body weight: one weigh-in per local date (logging again that day replaces it). Always kg. */
+export const bodyWeights = sqliteTable(
+  'body_weights',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    date: text('date').notNull().unique(), // YYYY-MM-DD
+    weightKg: real('weight_kg').notNull(),
+    ...timestamps,
+  },
+  (t) => [check('body_weights_positive_ck', sql`${t.weightKg} > 0`)],
+);
+
 export type SettingsRow = typeof settings.$inferSelect;
 export type AppStateRow = typeof appState.$inferSelect;
 export type ExerciseRow = typeof exercises.$inferSelect;
@@ -247,3 +259,4 @@ export type FoodEntryRow = typeof foodEntries.$inferSelect;
 export const TABLES_IN_ORDER = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets'] as const;
 export type ScheduleRow = typeof schedules.$inferSelect;
 export type ScheduleItemRow = typeof scheduleItems.$inferSelect;
+export type BodyWeightRow = typeof bodyWeights.$inferSelect;

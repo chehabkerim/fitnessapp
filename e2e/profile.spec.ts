@@ -13,10 +13,13 @@ test('profile: name and photo, your numbers, the way into Settings, and it all s
   await page.getByRole('button', { name: 'Discard them and finish' }).click();
   await page.getByRole('button', { name: 'Done', exact: true }).click();
 
-  // Profile replaces the Settings tab.
+  // Profile (and Settings inside it) opens from your photo on Home; neither is a tab.
   await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
-  await page.getByRole('tab', { name: 'Profile' }).click();
+  await expect(page.getByRole('tab', { name: 'Profile' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: 'Add your name' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Badges: 1 of 26 earned$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Days trained: 1. 1 workouts' })).toBeVisible();
@@ -48,14 +51,19 @@ test('profile: name and photo, your numbers, the way into Settings, and it all s
   await expect(page.getByRole('heading', { name: 'Kerim Chehab' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Your photo. Edit profile' })).toBeVisible();
 
-  // Rows open their screens; the gear opens Settings, with Profile still lit, and Back returns.
+  // Rows open their screens; the gear opens Settings, with Home still lit, and Back returns.
   await page.getByRole('button', { name: 'Weekly schedule, Not set' }).click();
   await expect(page.getByText('No training days yet')).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Profile' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Kerim Chehab' })).toBeVisible();
+  // Profile's own Back returns to Home, where your initials or photo open it again.
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kerim Chehab' })).toBeVisible();
 
   // Kept after a reload.

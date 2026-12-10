@@ -1,18 +1,20 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { Button, Card, Icon, IconButton, NavRow, Screen, Sheet, Text, usePhotoUrl } from '@/components';
+import { Button, Card, Icon, IconButton, NavRow, Screen, Sheet, Text } from '@/components';
 import { useLive, useRepos } from '@/db';
 import { BadgeEmblem } from '@/features/badges/BadgeEmblem';
+import { Avatar } from '@/features/profile/Avatar';
 import { useBackupStatus } from '@/features/backup/service';
 import { BADGE_BY_ID, BADGE_COUNT, nextBadge } from '@/lib/badges';
-import { cleanName, initials, profileSummary, sinceLabel } from '@/lib/profile';
+import { cleanName, profileSummary, sinceLabel } from '@/lib/profile';
 import { WEEKDAYS } from '@/lib/schedule';
+import { formatBodyWeight } from '@/lib/weight';
 import { photos } from '@/platform/photos';
 import { fonts, radius, space, useTheme } from '@/theme';
 
-/** Profile (a tab): you, your numbers, and the way into Settings (the gear). */
+/** Profile (opened from your photo on Home): you, your numbers, and the way into Settings (the gear). */
 export default function Profile() {
   const router = useRouter();
   const { c } = useTheme();
@@ -28,6 +30,7 @@ export default function Profile() {
     const week = r.schedule.week();
     return WEEKDAYS.filter((d) => week[d].length > 0).length;
   });
+  const weighIn = useLive((r) => r.weight.all().at(-1) ?? null);
   const backup = useBackupStatus();
   const [editing, setEditing] = useState(false);
   const def = badge.id ? BADGE_BY_ID.get(badge.id) : undefined;
@@ -36,7 +39,7 @@ export default function Profile() {
   const backupValue = !backup.available ? 'Export' : !backup.email ? 'Off' : backup.auto ? 'Automatic' : 'On';
 
   return (
-    <Screen title="Profile" inTabs right={<IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />}>
+    <Screen title="Profile" inTabs back={() => router.navigate('/')} right={<IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />}>
       <View style={styles.hero}>
         <Avatar name={name} photoId={settings.profilePhotoId} size={104} onPress={() => setEditing(true)} />
         <View style={styles.nameRow}>
@@ -101,6 +104,7 @@ export default function Profile() {
 
       <Card padded={false} style={styles.rows}>
         <NavRow first icon="bolt" label="Personal records" value={summary.prs.toLocaleString('en-GB')} onPress={() => router.push('/progress')} />
+        <NavRow icon="scale" label="Body weight" value={weighIn ? formatBodyWeight(weighIn.kg, settings.units) : 'Not logged'} onPress={() => router.push('/weight')} />
         <NavRow icon="calendar" label="Weekly schedule" value={trainingDays ? `${trainingDays} day${trainingDays === 1 ? '' : 's'}` : 'Not set'} onPress={() => router.push('/schedule')} />
         <NavRow icon="list" label="Exercise library" onPress={() => router.push('/exercises')} />
         <NavRow icon="cloud" label="Google Drive backup" value={backupValue} onPress={() => router.push('/settings')} />
@@ -108,37 +112,6 @@ export default function Profile() {
 
       <EditProfile visible={editing} onClose={() => setEditing(false)} name={name} photoId={settings.profilePhotoId} />
     </Screen>
-  );
-}
-
-/** Your photo, else your initials, else a person icon; ringed in the accent. */
-function Avatar({ name, photoId, size, onPress }: { name: string | null; photoId: string | null; size: number; onPress?: () => void }) {
-  const { c } = useTheme();
-  const url = usePhotoUrl(photoId, 'detail');
-  const letters = initials(name);
-  const inner = size - 8;
-  const face = (
-    <View style={[styles.avatar, { width: inner, height: inner, borderRadius: inner / 2, backgroundColor: c.raised }]}>
-      {url ? (
-        <Image source={{ uri: url }} style={{ width: inner, height: inner }} resizeMode="cover" accessibilityIgnoresInvertColors />
-      ) : letters ? (
-        <Text style={{ fontFamily: fonts.cond800i, fontSize: inner * 0.38, color: c.ink }}>{letters}</Text>
-      ) : (
-        <Icon name="profile" size={inner * 0.45} color={c.muted} />
-      )}
-    </View>
-  );
-  const ring = [styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: c.accent }];
-  if (!onPress)
-    return (
-      <View style={ring} accessible accessibilityRole="image" accessibilityLabel={url ? 'Your photo' : 'No photo yet'}>
-        {face}
-      </View>
-    );
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={photoId ? 'Your photo. Edit profile' : 'Add a photo. Edit profile'} style={ring}>
-      {face}
-    </Pressable>
   );
 }
 
@@ -240,8 +213,6 @@ const styles = StyleSheet.create({
   tileValue: { fontFamily: fonts.cond800, fontSize: 22, lineHeight: 26, textAlign: 'center' },
   tileOf: { fontFamily: fonts.bodyMedium, fontSize: 14 },
   rows: { overflow: 'hidden' },
-  ring: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  avatar: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   editPhoto: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.md },
   photoButtons: { gap: space.xs, alignItems: 'flex-start' },
   photoError: { marginBottom: space.sm },

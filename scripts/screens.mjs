@@ -1,6 +1,6 @@
 // Renders the Plus Ultra screens at 390px into design/plus-ultra/built/: every screen in Neon, and the main
 // screens in the other colour schemes. Needs `npm run build:web` and dist/ served on port 4173.
-// Usage: node scripts/screens.mjs [Neon Ultraviolet Volt Mono Coral]
+// Usage: node scripts/screens.mjs [Neon Ultraviolet Volt Mono Coral]   (SCREENS_ONLY=schedule|home for one part)
 // Builds a realistic history with Playwright's clock, then captures on a touch device (keypad, no hover).
 // Usage: npm run build:web && node scripts/serve.mjs 4173 & node scripts/ignite-screens.mjs
 import { chromium } from '@playwright/test';
@@ -373,6 +373,60 @@ async function schedule(scheme) {
   await close(ctx);
 }
 
+/** Seventy mornings of weigh-ins up to yesterday (a few missed), imported with Settings → Import. */
+async function seedWeights(p, today) {
+  await p.goto(`${BASE}/settings/data`);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export JSON' }).click()]);
+  const data = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+  const rows = [];
+  for (let i = 70; i >= 1; i--) {
+    if (i % 9 === 4) continue;
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const kg = 82.6 - (70 - i) * 0.045 + Math.sin(i * 1.7) * 0.45 + ((i * 7) % 5) * 0.08;
+    rows.push({ id: rows.length + 1, date, weightKg: Math.round(kg * 10) / 10, createdAt: 0, updatedAt: 0 });
+  }
+  data.tables.body_weights = rows;
+  const file = join(tmpdir(), `weights-${Date.now()}.json`);
+  writeFileSync(file, JSON.stringify(data));
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Import JSON' }).click()]);
+  await chooser.setFiles(file);
+  await p.getByRole('button', { name: 'Import and replace' }).click();
+  await p.getByText(/Imported your backup/).waitFor();
+}
+
+/** Home (every scheme), and in Neon the weigh-in sheet (touch number pad) and the weight screen. */
+async function home(scheme) {
+  const shot = (p, name) => p.screenshot({ path: join(OUT, `${name}-${scheme.toLowerCase()}.png`) });
+  const ctx = await context(mkdtempSync(join(tmpdir(), `screens-home-${scheme}-`)), { touch: true });
+  const today = new Date('2026-12-10T07:50:00');
+  await ctx.clock.install({ time: today });
+  await ctx.clock.resume();
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/settings`);
+  await p.getByText('Units').first().waitFor();
+  if (scheme !== 'Neon') await p.getByRole('radio', { name: new RegExp(`^${scheme} colour scheme`) }).click();
+  await seedWeights(p, today);
+  await p.goto(BASE);
+  await p.getByRole('heading', { name: 'Home' }).waitFor();
+  await p.waitForTimeout(700);
+  await shot(p, '26-home');
+  if (scheme === 'Neon') {
+    await p.getByRole('button', { name: 'Log today' }).click();
+    for (const k of ['7', '9', 'Decimal point', '1']) await p.getByRole('button', { name: k, exact: true }).click();
+    await p.waitForTimeout(400);
+    await shot(p, '27-weight-sheet');
+    await p.getByRole('button', { name: 'Save weight' }).click();
+    await p.waitForTimeout(500);
+    await shot(p, '26-home-logged');
+    await p.goto(`${BASE}/weight`);
+    await p.getByRole('heading', { name: 'Weight' }).waitFor();
+    await p.waitForTimeout(700);
+    await shot(p, '28-weight');
+  }
+  await close(ctx);
+}
+
 const only = process.env.SCREENS_ONLY; // e.g. SCREENS_ONLY=schedule: just that part
 const schemes = process.argv.slice(2).length ? process.argv.slice(2) : ['Neon', 'Ultraviolet', 'Volt', 'Mono', 'Coral', 'BakuDeku'];
 for (const scheme of schemes) {
@@ -384,5 +438,6 @@ for (const scheme of schemes) {
     await food(scheme);
   }
   if (!only || only === 'schedule') await schedule(scheme);
+  if (!only || only === 'home') await home(scheme);
   console.log(`captured ${scheme}`);
 }

@@ -75,9 +75,10 @@ export async function closeQuietly(ctx: BrowserContext) {
   await Promise.race([ctx.close().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
 }
 
-/** Settings opens from Profile (the gear). */
+/** Settings opens from Profile (the gear), and Profile from your photo on Home. */
 export async function openSettings(page: Page) {
-  await page.getByRole('tab', { name: 'Profile' }).click();
+  await page.getByRole('tab', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 }

@@ -14,13 +14,14 @@ import { fonts, layout, radius, space, useTheme } from '@/theme';
 type Href = '/' | '/food' | '/progress' | '/workouts' | '/history' | '/exercises' | '/profile' | '/settings';
 /** `alsoFor`: hidden tabs that light this one up (the library belongs to Train, Settings to Profile). */
 const TABS: { name: string; href: Href; label: string; icon: IconName; visible: boolean; alsoFor?: string[] }[] = [
-  { name: 'index', href: '/', label: 'Today', icon: 'today', visible: FEATURES.today },
+  { name: 'index', href: '/', label: 'Home', icon: 'home', visible: true, alsoFor: ['/profile', '/settings'] },
   { name: 'workouts', href: '/workouts', label: 'Train', icon: 'train', visible: true, alsoFor: ['/exercises'] },
   { name: 'food', href: '/food', label: 'Food', icon: 'food', visible: FEATURES.food },
   { name: 'history', href: '/history', label: 'History', icon: 'history', visible: true },
   { name: 'progress', href: '/progress', label: 'Progress', icon: 'progress', visible: FEATURES.progress },
-  { name: 'profile', href: '/profile', label: 'Profile', icon: 'profile', visible: true, alsoFor: ['/settings'] },
-  // Five labelled tabs is the most that fits a phone: the library opens from Train and Profile, Settings from Profile.
+  // Five labelled tabs is the most that fits a phone. Profile (and Settings inside it) opens from your photo on
+  // Home; the exercise library from Train and Profile.
+  { name: 'profile', href: '/profile', label: 'Profile', icon: 'profile', visible: false },
   { name: 'exercises', href: '/exercises', label: 'Exercises', icon: 'list', visible: false },
   { name: 'settings', href: '/settings', label: 'Settings', icon: 'settings', visible: false },
 ];

@@ -23,13 +23,13 @@
 
 ## Core features (v1)
 1. Onboarding: units. No calorie target or goal questions. (Native builds, Phase 5: a plain-language screen before the system prompt to save workouts to Health.)
-2. Today dashboard: calories and macros eaten (no target), today's workout summary, quick-add buttons.
+2. Home (built, see "Home"): the first tab. Today's workout, this morning's weight, food eaten today (no target) and this week.
 3. Food log (built, see "Food log"): meals (breakfast, lunch, dinner, snacks); Open Food Facts search; barcode scan; custom foods; serving size editing; recents and favourites; copy yesterday's meal; quick add. Planned next: a nutrition-label photo scanner (paid, see Roadmap).
 4. Schedule and calendar (built, see "Schedule and calendar"): a weekly schedule of your templates, a month calendar of trained, missed and planned days on History, and a screen per day with its workouts and food.
 5. Workouts: a hand-authored exercise library (see "Exercise library"), log sets × reps × weight, templates, rest timer (with haptics and a local notification if backgrounded), personal records per exercise, estimated calories burned. Optionally write completed workouts to Apple Health / Health Connect (user toggle).
-6. Body: weight log with 7-day moving average trend; optional measurements.
-7. Progress: workout progress now (see "Progress"); calories and weight join in Phase 4.
-8. Profile (a tab; see "Profile"): your name and photo, badges, days trained and shortcuts. Settings opens from it (the gear): units, colour scheme, rest timer, backup, export/import JSON, reset data (health permission status with the native builds).
+6. Body weight (built, see "Body weight"): one morning weigh-in a day, logged from Home, with a 7-day average trend. Optional measurements later.
+7. Progress: workout progress (see "Progress") with a body weight row at the top; calories join in Phase 4.
+8. Profile (opens from your photo on Home; see "Profile"): your name and photo, badges, days trained and shortcuts. Settings opens from it (the gear): units, colour scheme, rest timer, backup, export/import JSON, reset data (health permission status with the native builds).
 
 ## Design direction
 - Design sources: `design/plus-ultra/` (logo SVGs, app icon SVGs, `badge-emblem-reference.html`; the approved screen screenshots belong in `design/plus-ultra/reference/`). Built screenshots: `design/plus-ultra/built/` (`node scripts/screens.mjs` after `npm run build:web`, with dist/ served on port 4173). The earlier Ignite designs stay in `design/ignite/` for history.
@@ -111,7 +111,7 @@ Appearance:
 - Radii: cards 20–22px, buttons 14–18px, rows 12px. Primary buttons are ≥ 64px tall (Complete set 68px). All tap targets are ≥ 48px.
 - Calm surfaces (the owner's "less cheap" pass, after WHOOP-style references; ideas only, never its look): cards are filled `surface` with no outline (an accent border only where it means something: today, the records card); screen titles 38px and Train's 44px (condensed 800 italic); lists of links are `NavRow`s in a card (accent icon, uppercase label, value, chevron), never underlined text links; list items sit in one card with inset hairlines (e.g. `FoodListRow`: name, brand, kcal on the right with "per 100 g"); search boxes are `SearchField` (filled, rounded, accent border when focused; its input opts out of the square focus ring with `data-bare`); segmented controls show the selected option as a filled `raised` pill with accent text, no outline; a screen's few extra actions are even tiles (icon over label), not wrapping outlined buttons.
 - Motion: 120–200ms, a slight spring when a set completes, and the PR banner slides in. Strong haptic on set complete and PR (native); `navigator.vibrate` on Android web.
-- Tabs: Train, Food, History, Progress, Profile (icon + uppercase label, active in accent) in a floating pill (`raised`, hairline border, above the home indicator); a minimised workout shows as a pill just above it. Five labelled tabs is the most that fits a phone, so the exercise library (from Train and Profile) and Settings (from Profile's gear) are hidden tabs; their parent tab stays lit (`alsoFor`). Today stays behind its flag in `src/config/features.ts`.
+- Tabs: Home, Train, Food, History, Progress (icon + uppercase label, active in accent) in a floating pill (`raised`, hairline border, above the home indicator); a minimised workout shows as a pill just above it. Five labelled tabs is the most that fits a phone, so Profile (from your photo on Home), Settings (from Profile's gear) and the exercise library (from Train and Profile) are hidden tabs; their parent tab stays lit (`alsoFor`: Home for /profile and /settings, Train for /exercises). Home is `/`, so the app opens on it.
 - The active workout is a focus mode, one exercise at a time:
   - Swipe, the progress dashes, or ← / → on desktop move between exercises.
   - After an exercise's last set, it advances when rest ends.
@@ -136,12 +136,29 @@ Appearance:
 - `planGymLog` (`/src/lib/progress/gymlog.ts`) plans; `importGymLog` (`src/db/repos/progress.ts`) writes in one transaction. Each session becomes a finished workout (local 18:00, no duration; `import_key` = `gym-log:<date>:<n>`, unique, so re-running skips what's there). Each variant is a set; variants without a weight are skipped; `done: false` keeps the sets as planned (not completed); `pr` and `done` are kept in `workout_exercises.logged_pr` / `logged_done` for history only (PRs are always detected). `raw` goes to the exercise notes, `note` to the workout notes, `day` to the name (unless it's a weekday).
 - Names map to canonical exercises (`/src/lib/progress/canonical.ts`, case-insensitive prefix with exclusions; seeded exercises are reused by slug). Unmatched names become their own exercise (slug `log:<name>`, `direction: lower` when the name says "assisted"). Badges are backfilled silently afterwards.
 
+## Home
+- `app/(tabs)/index.tsx`, the first tab (`/`). Header: the date, "HOME", and your photo (`Avatar`, else initials, else a person icon), which opens Profile.
+- Cards, top to bottom:
+  - Training: a running workout shows "Resume workout"; else today's plan from `useTodayPlan` (`src/features/workouts/useTodayPlan.ts`, shared with Train): "Planned today" / "Up next" with the template, its muscles and Start workout ("N more planned today" opens Train); "Done for today" / "Rest day" with the next planned day; without templates, a way to Train.
+  - Two tiles: Weight (`WeightCard`: last weigh-in, change over 7 days, a 30-day sparkline of the 7-day average; "Log today" until today is logged; opens /weight) and Food today (kcal and P/C/F grams, or "Nothing logged yet" with Add food; opens Food).
+  - This week (`WeekStrip` in `src/features/history/Calendar.tsx`): Monday–Sunday with the calendar's marks and "N of M planned"; a day opens its day screen, the title opens History.
+- Badge notices, the install nudge and the backup reminder stay on Train.
+
+## Body weight
+- Table `body_weights` (migration 0007): one row per local date (unique), `weight_kg` (always kg, > 0). Logging again the same day replaces it. In the JSON export (version 5; older versions import without it), Drive backups, and cleared by Reset.
+- Maths pure in `/src/lib/weight.ts` (with tests): body weight shown to 0.1 in the user's units (not the 0.25 rounding of lifting weights), `parseBodyWeight` (comma or dot; 20–400 kg, else a typo), the trailing 7-day average (`averageOn`, `trend`: the mean of the weigh-ins in the 7 days up to a date, missed days skipped), ranges 1M / 3M / 6M / 1Y / All (averages still use days before a range), `weightSummary` (latest, today, average, change over 7 and 30 days, anchored on the latest weigh-in) and `rangeStats` (lowest, highest, change in trend). Changes are signed with a true minus and shown neutrally: no goal weight, no good or bad colours (the app logs; it never plans).
+- Repository `repos.weight`: all (oldest first), on(date), log(date, kg), update(date, {date, kg}), remove(date). `WeightInputError` for a bad date or an implausible weight.
+- Weigh-in sheet (`src/features/weight/WeightSheet.tsx`): Today / Yesterday, prefilled with the last weigh-in, ±0.1 / ±0.5 chips; touch devices get an in-sheet number pad (no system keyboard), desktop types (Enter saves). Saving over an existing day says so. Editing (from the weight screen) can delete.
+- Weight screen (`/weight`, a root route): last weigh-in, 7-day average, 7- and 30-day change, Log / Edit today's weight; range pills; the chart (`src/features/weight/charts.tsx`: weigh-ins as small grey dots, the 7-day average as the accent line, tap readout); Change / Lowest / Highest tiles; every weigh-in in the range (newest first, tap to edit). Empty state explains morning weigh-ins.
+- Also on Progress (a full-width `WeightCard` at the top, even before any workout), Profile (Body weight row) and the History day screen (the day's weigh-in).
+- No reminders yet: a web app can't remind you each morning without a push server. Home asks ("Log today") until it's logged.
+
 ## Profile
-- The Profile tab (`app/(tabs)/profile`): a gear (top right) opens Settings (`/settings`, a hidden tab whose Back returns to Profile).
+- Profile (`app/(tabs)/profile`, a hidden tab) opens from your photo at the top of Home; its Back returns to Home. A gear (top right) opens Settings (`/settings`, a hidden tab whose Back returns to Profile). The avatar is `src/features/profile/Avatar.tsx` (shared with Home).
 - Header: avatar (your photo, else initials, else a person icon; accent ring), your name ("Add your name" until set) and "Training since <Mon YYYY>" (first finished workout), with Edit.
 - Edit profile (sheet): name (trimmed, max 40) and photo: "Choose from library" (camera roll: the picker without `capture`) or "Take a photo" (`capture`), and Remove. The web photo store, like exercise photos: never in SQLite. Stored in `settings.profile_name` / `settings.profile_photo_id` (migration 0006), so they travel in exports and Drive backups (the photo included). Never sent anywhere else.
 - Two tiles: Badges (your latest earned emblem, else the next one, and "N / 26"; opens the badge case) and Days trained (big number, workouts below; opens History).
-- Rows (`NavRow`): Personal records (total; Progress), Weekly schedule (training days or "Not set"), Exercise library, Google Drive backup (Automatic / On / Off; Settings).
+- Rows (`NavRow`): Personal records (total; Progress), Body weight (last weigh-in or "Not logged"; /weight), Weekly schedule (training days or "Not set"), Exercise library, Google Drive backup (Automatic / On / Off; Settings).
 - No streaks or scores (see Badges principles). Numbers are pure in `/src/lib/profile.ts` (with tests).
 
 ## Schedule and calendar
@@ -200,7 +217,7 @@ Appearance:
 - `npm run gymlog:check`: imports `gym-log-2026.json` from the repo root (when present) into a test database and prints the Progress numbers per lift; skipped without the file.
 - `node scripts/sample-gymlog.mjs [out.json]`: writes the synthetic sample gym log used by the e2e test and screenshots (`e2e/fixtures/gym-log-sample.json`).
 - `npm run build:preview`: the app as one self-contained page (`dist-preview/plus-ultra.html`) for the private claude.ai preview: scripts, fonts and sql.js inlined (WASM where allowed, asm.js fallback), no service worker.
-- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge, schedule, calendar and day screens; the main ones, Progress and the calendar in the other schemes; needs `dist/` served on port 4173). `SCREENS_ONLY=schedule` renders just the schedule and calendar screens.
+- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge, schedule, calendar and day screens; the main ones, Progress and the calendar in the other schemes; needs `dist/` served on port 4173). `SCREENS_ONLY=schedule` renders just the schedule and calendar screens; `SCREENS_ONLY=home` just Home (every scheme) and, in Neon, the weigh-in sheet and the weight screen (70 sample weigh-ins imported through Settings → Import).
 - `node scripts/make-icons.mjs`: icons and splash from `design/plus-ultra/`. `node scripts/gen-logo.mjs`: regenerates the logo paths.
 - Package installs in this environment: `EXPO_OFFLINE=1 npx expo install <pkg>` (the Expo version API is blocked here).
 
@@ -211,10 +228,10 @@ Appearance:
 - Web accessibility state uses RN's `aria-*` props (`aria-checked`, `aria-selected`); `accessibilityState` alone doesn't reach the DOM in react-native-web. Elements that must be skipped by Tab use `tabIndex={-1}`.
 
 ## Roadmap
-- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) custom colour (Ultraviolet is selectable already, by the owner's choice). Today is hidden behind a feature flag. Progress (workouts) shipped ahead of Phase 4.
-- **Phase 2:** onboarding + body weight (no calorie target).
+- **Phase 1:** foundation + workouts (web-first, phone-first), redesigned in three stages: 1) design system, colour schemes and screens; 2) badges; 3) custom colour (Ultraviolet is selectable already, by the owner's choice). Progress (workouts) and Home shipped ahead of Phase 4.
+- **Phase 2:** onboarding (no calorie target). Body weight: **built** (Home, /weight, Progress).
 - **Phase 3:** food log (Open Food Facts search, barcode scanning, custom foods): **built**. Google sign-in with backup/restore to the user's own Google Drive: **built** (web). Then: the nutrition-label photo scanner behind a paywall (web: Stripe or a merchant of record, checked by a small Vercel function; app stores later via their in-app purchases); launch prep (own domain, privacy policy, Google sign-in review, scanner limits). The paid tier must not be called "Plus Ultra".
-- **Phase 4:** Today dashboard + calories and weight on Progress.
+- **Phase 4:** calories on Progress (Home is built).
 - **Phase 5:** native iOS/Android builds + optional workout write-back to Apple Health / Health Connect. (Steps are off the plan for now.)
 
 ## Exercise library

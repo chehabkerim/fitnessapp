@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, EmptyState, Screen, SectionTitle, Text } from '@/components';
 import { useLive } from '@/db';
 import { GainBars, LiftChart, MonthBars } from '@/features/progress/charts';
+import { WeightCard } from '@/features/weight/WeightCard';
 import { toLocalDate } from '@/lib/dates';
 import { formatLongDate } from '@/lib/format';
 import { MUSCLE_GROUPS, type MuscleGroup, type Units } from '@/lib/domain';
@@ -22,6 +23,7 @@ export default function Progress() {
   if (!p.hasWorkouts) {
     return (
       <Screen title="Progress" inTabs>
+        <WeightCard today={today} wide />
         <EmptyState title="No progress yet" body="Log your first workout to see progress here.">
           <Button label="Go to Train" onPress={() => router.push('/workouts')} />
         </EmptyState>
@@ -32,6 +34,7 @@ export default function Progress() {
   return (
     <Screen title="Progress" inTabs>
       <Text style={styles.header}>{headerSentence(p)}</Text>
+      <WeightCard today={today} wide />
 
       <Text variant="overline" color="muted" style={styles.tilesLabel}>
         All time

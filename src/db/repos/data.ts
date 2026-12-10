@@ -1,16 +1,16 @@
-import { appState, badgesEarned, exercises, foodEntries, foods, scheduleItems, schedules, sets, settings, templateExercises, templates, workoutExercises, workouts } from '../schema';
+import { appState, badgesEarned, bodyWeights, exercises, foodEntries, foods, scheduleItems, schedules, sets, settings, templateExercises, templates, workoutExercises, workouts } from '../schema';
 import { ensureSeed } from '../seed';
 import { backfillBadges } from './badges';
 import type { RepoCtx } from './context';
 
-const TABLES = { settings, app_state: appState, exercises, templates, template_exercises: templateExercises, workouts, workout_exercises: workoutExercises, sets, badges_earned: badgesEarned, foods, food_entries: foodEntries, schedules, schedule_items: scheduleItems } as const;
+const TABLES = { settings, app_state: appState, exercises, templates, template_exercises: templateExercises, workouts, workout_exercises: workoutExercises, sets, badges_earned: badgesEarned, foods, food_entries: foodEntries, schedules, schedule_items: scheduleItems, body_weights: bodyWeights } as const;
 type TableName = keyof typeof TABLES;
-const ORDER: TableName[] = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets', 'badges_earned', 'foods', 'food_entries', 'schedules', 'schedule_items'];
+const ORDER: TableName[] = ['settings', 'app_state', 'exercises', 'templates', 'template_exercises', 'workouts', 'workout_exercises', 'sets', 'badges_earned', 'foods', 'food_entries', 'schedules', 'schedule_items', 'body_weights'];
 /** Tables added after version 1; older exports without them import as empty. */
-const OPTIONAL: TableName[] = ['badges_earned', 'foods', 'food_entries', 'schedules', 'schedule_items'];
+const OPTIONAL: TableName[] = ['badges_earned', 'foods', 'food_entries', 'schedules', 'schedule_items', 'body_weights'];
 
 export const EXPORT_FORMAT = 'plus-ultra';
-export const EXPORT_VERSION = 4; // 3: foods and the food log; 4: the weekly schedule
+export const EXPORT_VERSION = 5; // 3: foods and the food log; 4: the weekly schedule; 5: body weight
 
 export interface ExportFile {
   format: typeof EXPORT_FORMAT;

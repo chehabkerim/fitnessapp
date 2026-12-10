@@ -10,6 +10,7 @@ import { addDays, toLocalDate } from '@/lib/dates';
 import { MEAL_LABELS } from '@/lib/domain';
 import { formatDay, formatFullDate } from '@/lib/format';
 import { formatAmount, formatKcal } from '@/lib/nutrition';
+import { formatBodyWeight } from '@/lib/weight';
 import { calendarDay, versionOn } from '@/lib/schedule';
 import { fonts, space, useTheme } from '@/theme';
 
@@ -32,6 +33,7 @@ export default function Day() {
   const rows = useLive((r) => r.workouts.history().filter((h) => h.workout.date === date), [date]);
   const versions = useLive((r) => r.schedule.versions());
   const food = useLive((r) => r.diary.day(date), [date]);
+  const weighIn = useLive((r) => r.weight.on(date), [date]);
 
   const day = calendarDay(date, { versions, workoutsByDate: new Map([[date, rows.length]]), foodDates: new Set(food.entryCount ? [date] : []), today });
   const future = date > today;
@@ -72,6 +74,14 @@ export default function Day() {
           </Text>
         </View>
         <Text color="listText">{status.body}</Text>
+        {weighIn ? (
+          <Pressable onPress={() => router.push('/weight')} accessibilityRole="button" accessibilityLabel={`Weight: ${formatBodyWeight(weighIn.kg, units)}. Open weight`} style={styles.weighIn}>
+            <Icon name="scale" size={18} color={c.accent} />
+            <Text color="listText" numeric>
+              Weight {formatBodyWeight(weighIn.kg, units)}
+            </Text>
+          </Pressable>
+        ) : null}
         {day.kind === 'planned' && date === today ? <Button label="Go to Train" kind="secondary" compact style={styles.left} onPress={() => router.navigate('/workouts')} /> : null}
       </Card>
 
@@ -170,6 +180,7 @@ const styles = StyleSheet.create({
   stepEnd: { paddingRight: 0, paddingLeft: space.sm },
   left: { alignSelf: 'flex-start', marginTop: space.xs },
   status: { gap: space.xs },
+  weighIn: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44, alignSelf: 'flex-start' },
   statusHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   mark: { width: 22, height: 22, borderRadius: 11 },
   statusLabel: { fontFamily: fonts.cond800i, fontSize: 30, lineHeight: 32, textTransform: 'uppercase', flexShrink: 1 },
