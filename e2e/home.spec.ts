@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { BASE, launch, newProfileDir } from './helpers';
+import { BASE, launch, logSet, newProfileDir } from './helpers';
 
 test('Home opens first: today’s workout, a morning weigh-in, food today and this week', async () => {
   const ctx = await launch(newProfileDir());
@@ -16,8 +16,10 @@ test('Home opens first: today’s workout, a morning weigh-in, food today and th
   await expect(page.getByText('Up next')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start Back & Chest' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Food today: nothing logged yet. Open Food' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^This week: 0 days trained\. Open calendar$/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Thursday 10 December, today' })).toBeVisible();
+  // The streak bar: this week's days, and a weekly streak (weeks in a row with 2+ workouts; rest days never break it).
+  await expect(page.getByRole('button', { name: /^This week\. Monday: rest; .*Thursday \(today\): rest; .*Open calendar$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Weekly streak: 0 weeks in a row with 2 or more workouts\. Train twice this week to start a streak\. Open Two-Week Run badge$/ })).toBeVisible();
+  await expect(page.getByText('Train twice this week to start a streak.')).toBeVisible();
 
   // Log this morning's weight (desktop types; phones get a number pad). A typo is refused.
   await page.getByRole('button', { name: 'Log weight' }).click();
@@ -58,8 +60,17 @@ test('Home opens first: today’s workout, a morning weigh-in, food today and th
   await page.goto(BASE);
   await expect(page.getByRole('button', { name: 'Log weight' })).toBeVisible();
 
-  // Start the planned workout straight from Home.
+  // Start the planned workout straight from Home; finishing it ticks today and moves the streak message on.
   await page.getByRole('button', { name: 'Start Back & Chest' }).click();
-  await expect(page.getByRole('button', { name: 'Finish' })).toBeVisible();
+  await logSet(page, 'Incline Dumbbell Bench Press', 1, '22.5', '10');
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await page.getByRole('button', { name: 'Discard them and finish' }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.goto(BASE);
+  await expect(page.getByText('1 more workout this week starts a streak.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Thursday \(today\): trained; .*Open calendar$/ })).toBeVisible();
+  // The flame opens the next Consistency badge.
+  await page.getByRole('button', { name: /^Weekly streak: / }).click();
+  await expect(page.getByRole('heading', { name: 'Two-Week Run' })).toBeVisible();
   await ctx.close();
 });

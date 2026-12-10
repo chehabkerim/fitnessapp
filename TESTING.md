@@ -100,7 +100,9 @@ Compare what you see with `design/plus-ultra/reference/` (the approved screens) 
 
 ## Home and body weight
 
-- [ ] **Home** opens first: the date, HOME and your photo or initials (top right, opens Profile). Below: today's workout (Planned today / Up next with Start workout, or Done for today / Rest day with the next planned day), a Weight tile, a Food today tile and This week (Mo–Su with ticks, dots and today boxed).
+- [ ] **Home** opens first: the date, HOME and your photo or initials (top right, opens Profile). Below: the streak bar, today's workout (Planned today / Up next with Start workout, or Done for today / Rest day with the next planned day), a Weight tile and a Food today tile.
+- [ ] **Streak bar:** seven circles for this week (M T W T F S S). Days you trained are filled with a tick, today is ringed in your colour, planned days are dashed. The flame on the right shows weeks in a row with 2+ workouts (grey 0 on a fresh install). The line under it says what keeps it going: "Train twice this week to start a streak." → after one workout "1 more workout this week starts a streak." → after two "This week counts. Your streak has started."
+- [ ] **Rest never breaks it:** take days off mid-week; as long as the week ends with 2+ workouts the number goes up next week. The flame opens the next Consistency badge (Two-Week Run first) and shows the same number of weeks; the circles open the History calendar.
 - [ ] **Start from Home:** Start workout opens the workout, like Train. With a workout running, Home shows Resume workout instead.
 - [ ] **Log this morning's weight:** on Home tap Log weight (Log today once you have weigh-ins). On a phone a number pad opens with your last weight filled in; use ±0.1 / ±0.5 or type it, then Save weight. The Weight tile shows it with the 7-day change, and the Log button goes away until tomorrow.
 - [ ] **Typo check:** try 7.8 kg: it asks for a weight between 20 and 400 kg. Commas work (78,4).

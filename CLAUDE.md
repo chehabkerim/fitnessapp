@@ -138,10 +138,14 @@ Appearance:
 
 ## Home
 - `app/(tabs)/index.tsx`, the first tab (`/`). Header: the date, "HOME", and your photo (`Avatar`, else initials, else a person icon), which opens Profile.
+- Streak bar (`src/features/home/StreakBar.tsx`, the owner's request, after a calorie app's week row; ideas only), straight under the header with no card:
+  - This week as seven circles under M T W T F S S: a filled `tick` circle with a check for days you trained, today ringed in the accent (its letter in accent ink), planned days dashed in the accent, missed days a plain `outline` ring (never red), other days a hairline ring with the date. One button: opens History (its label reads out every day).
+  - After a hairline divider, the weekly streak: a flame (filled accent when lit, muted outline at 0) with the number of weeks in a row in a pill. It opens the next Consistency badge.
+  - One line under it (`streakMessage`): "Train twice this week to start a streak.", "1 more workout this week makes it 4 weeks in a row.", "This week counts. 4 weeks in a row." It only ever says what keeps the streak going, never what was lost.
+  - The rule (`weekStreak` in `/src/lib/streak.ts`, with tests): weeks in a row (Monday-start) with 2+ finished workouts, exactly the Consistency badges' rule (`currentRun`), so the numbers agree. This week counts once it reaches 2; until then the streak runs to last week and this week can still extend it. Weekly on purpose: rest days never break it. There are no daily streaks anywhere.
 - Cards, top to bottom:
   - Training: a running workout shows "Resume workout"; else today's plan from `useTodayPlan` (`src/features/workouts/useTodayPlan.ts`, shared with Train): "Planned today" / "Up next" with the template, its muscles and Start workout ("N more planned today" opens Train); "Done for today" / "Rest day" with the next planned day; without templates, a way to Train.
   - Two tiles: Weight (`WeightCard`: last weigh-in, change over 7 days, a 30-day sparkline of the 7-day average; "Log today" until today is logged; opens /weight) and Food today (kcal and P/C/F grams, or "Nothing logged yet" with Add food; opens Food).
-  - This week (`WeekStrip` in `src/features/history/Calendar.tsx`): Monday–Sunday with the calendar's marks and "N of M planned"; a day opens its day screen, the title opens History.
 - Badge notices, the install nudge and the backup reminder stay on Train.
 
 ## Body weight
@@ -159,7 +163,7 @@ Appearance:
 - Edit profile (sheet): name (trimmed, max 40) and photo: "Choose from library" (camera roll: the picker without `capture`) or "Take a photo" (`capture`), and Remove. The web photo store, like exercise photos: never in SQLite. Stored in `settings.profile_name` / `settings.profile_photo_id` (migration 0006), so they travel in exports and Drive backups (the photo included). Never sent anywhere else.
 - Two tiles: Badges (your latest earned emblem, else the next one, and "N / 26"; opens the badge case) and Days trained (big number, workouts below; opens History).
 - Rows (`NavRow`): Personal records (total; Progress), Body weight (last weigh-in or "Not logged"; /weight), Weekly schedule (training days or "Not set"), Exercise library, Google Drive backup (Automatic / On / Off; Settings).
-- No streaks or scores (see Badges principles). Numbers are pure in `/src/lib/profile.ts` (with tests).
+- No daily streaks or scores (see Badges principles); the one streak is weekly, on Home. Numbers are pure in `/src/lib/profile.ts` (with tests).
 
 ## Schedule and calendar
 - **Weekly schedule** (`/schedule`, from "Weekly schedule" on Train and Profile, and "Schedule" on the calendar): Monday–Sunday, one or more templates per day; an empty day is a rest day. Every change saves at once. Remove the last template from a day to make it a rest day; "Clear schedule" empties the week.
@@ -168,7 +172,7 @@ Appearance:
 - **Train:** with a schedule, today's planned templates are up next ("Planned today", then "Also today"); once they're done, "Done for today"; on a rest day, "Rest day". Both name the next planned day ("Next: Arms, Thursday."). Any template can still be started. Without a schedule, the template done least recently is up next (`trainPlan` in `/src/lib/train.ts`).
 - **Calendar** (top of History, `src/features/history/Calendar.tsx`): three tiles first: This week (days trained, "of N planned" with a schedule), This month and Total (days trained; two workouts in a day count once; `attendance` in `/src/lib/schedule.ts`). Then a Monday-start month card: "‹ Nov 2026 ›" (up to 3 months ahead; tap the title for this month) with a "Schedule ✎" link to the builder, "Mo Tu We…" headings, big day numbers, and one mark under each: a tick (`second`) for trained, a small ring (secondary text colour) for missed, an accent dot for planned; today is boxed in the accent. A legend below. Days with food logged aren't marked (they're in the day screen and the accessible label). Every day is a button with a full label ("Friday 11 December: missed; planned: Back & Chest").
 - **Day screen** (`/history/day?date=`): status (Trained / Missed / Planned / Rest day with what was planned), that day's workouts (time, volume, duration, PRs; open or repeat), and its food (totals, meals, entries) with "Open in Food", which opens the Food tab on that date (`/food?date=`). Previous / next day buttons.
-- No streaks, no scores: missed days are shown plainly, never punished.
+- No daily streaks, no scores: missed days are shown plainly, never punished. The weekly streak on Home counts weeks with 2+ workouts, so a missed planned day never breaks it on its own.
 
 ## Food log
 - Tables: `foods` (Open Food Facts products you've used or opened, cached by unique barcode, and foods you made; nutrition per `basis`: per 100 g/ml or per serving, with an optional serving size and label; favourite, last used, use count) and `food_entries` (date, meal, position, amount + unit, and the **totals for that amount** stored on the entry, so editing or deleting a food never changes your log; `food_id` is null for quick adds and once the food is deleted). Both are in the JSON export (version 3; versions 1–2 import without them) and cleared by Reset.
@@ -217,7 +221,7 @@ Appearance:
 - `npm run gymlog:check`: imports `gym-log-2026.json` from the repo root (when present) into a test database and prints the Progress numbers per lift; skipped without the file.
 - `node scripts/sample-gymlog.mjs [out.json]`: writes the synthetic sample gym log used by the e2e test and screenshots (`e2e/fixtures/gym-log-sample.json`).
 - `npm run build:preview`: the app as one self-contained page (`dist-preview/plus-ultra.html`) for the private claude.ai preview: scripts, fonts and sql.js inlined (WASM where allowed, asm.js fallback), no service worker.
-- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge, schedule, calendar and day screens; the main ones, Progress and the calendar in the other schemes; needs `dist/` served on port 4173). `SCREENS_ONLY=schedule` renders just the schedule and calendar screens; `SCREENS_ONLY=home` just Home (every scheme) and, in Neon, the weigh-in sheet and the weight screen (70 sample weigh-ins imported through Settings → Import).
+- `node scripts/screens.mjs [Neon Volt Mono Coral]`: renders the screens at 390px into `design/plus-ultra/built/` (every screen in Neon including the badge, schedule, calendar and day screens; the main ones, Progress and the calendar in the other schemes; needs `dist/` served on port 4173). `SCREENS_ONLY=schedule` renders just the schedule and calendar screens; `SCREENS_ONLY=home` just Home (every scheme) and, in Neon, the weigh-in sheet and the weight screen (70 sample weigh-ins imported through Settings → Import, plus the sample gym log; the clock is Sunday 29 November, so the streak bar shows a full week).
 - `node scripts/make-icons.mjs`: icons and splash from `design/plus-ultra/`. `node scripts/gen-logo.mjs`: regenerates the logo paths.
 - Package installs in this environment: `EXPO_OFFLINE=1 npx expo install <pkg>` (the Expo version API is blocked here).
 

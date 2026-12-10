@@ -395,11 +395,14 @@ async function seedWeights(p, today) {
   await p.getByText(/Imported your backup/).waitFor();
 }
 
-/** Home (every scheme), and in Neon the weigh-in sheet (touch number pad) and the weight screen. */
+/**
+ * Home (every scheme), and in Neon the weigh-in sheet (touch number pad) and the weight screen. The sample gym log
+ * runs to Sunday 29 November, so Home is that evening: a week with four workouts and a long weekly streak.
+ */
 async function home(scheme) {
   const shot = (p, name) => p.screenshot({ path: join(OUT, `${name}-${scheme.toLowerCase()}.png`) });
   const ctx = await context(mkdtempSync(join(tmpdir(), `screens-home-${scheme}-`)), { touch: true });
-  const today = new Date('2026-12-10T07:50:00');
+  const today = new Date('2026-11-29T19:30:00');
   await ctx.clock.install({ time: today });
   await ctx.clock.resume();
   const p = await ctx.newPage();
@@ -407,6 +410,12 @@ async function home(scheme) {
   await p.getByText('Units').first().waitFor();
   if (scheme !== 'Neon') await p.getByRole('radio', { name: new RegExp(`^${scheme} colour scheme`) }).click();
   await seedWeights(p, today);
+  await p.goto(`${BASE}/settings`);
+  const version = p.getByText(/^Version /);
+  for (let i = 0; i < 5; i++) await version.click();
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Import gym log (JSON)' }).click()]);
+  await chooser.setFiles(new URL('../e2e/fixtures/gym-log-sample.json', import.meta.url).pathname);
+  await p.getByText(/^Imported /).waitFor();
   await p.goto(BASE);
   await p.getByRole('heading', { name: 'Home' }).waitFor();
   await p.waitForTimeout(700);

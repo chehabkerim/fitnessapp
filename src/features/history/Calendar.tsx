@@ -5,8 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Icon, IconButton, Text } from '@/components';
 import { useLive } from '@/db';
 import { formatFullDate, formatMonth } from '@/lib/format';
-import { addDays, weekStart } from '@/lib/dates';
-import { addMonths, attendance, calendarDay, calendarMonth, type CalendarDay } from '@/lib/schedule';
+import { addMonths, attendance, calendarMonth, type CalendarDay } from '@/lib/schedule';
 import { fonts, radius, space, useTheme } from '@/theme';
 
 const HEAD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -120,49 +119,6 @@ function Tile({ label, value, detail, a11y }: { label: string; value: string; de
   );
 }
 
-/** This week, Monday to Sunday, with the calendar's marks (Home). Tap a day to open it; the title opens History. */
-export function WeekStrip({ workoutsByDate, today }: { workoutsByDate: Map<string, number>; today: string }) {
-  const router = useRouter();
-  const { c } = useTheme();
-  const versions = useLive((r) => r.schedule.versions());
-  const input = { versions, workoutsByDate, foodDates: new Set<string>(), today };
-  const start = weekStart(today);
-  const days = Array.from({ length: 7 }, (_, i) => calendarDay(addDays(start, i), input));
-  const counts = attendance(input);
-  return (
-    <Card style={styles.card}>
-      <Pressable
-        onPress={() => router.push('/history')}
-        accessibilityRole="button"
-        accessibilityLabel={`This week: ${counts.week.trained} ${counts.week.trained === 1 ? 'day' : 'days'} trained${counts.week.planned ? ` of ${counts.week.planned} planned` : ''}. Open calendar`}
-        style={(s) => [styles.weekHead, { opacity: s.pressed ? 0.7 : 1 }]}
-      >
-        <Icon name="calendar" size={18} color={c.accent} />
-        <Text variant="overline" color="muted" style={styles.flex}>
-          This week
-        </Text>
-        <Text variant="label" color="listText" numeric>
-          {counts.week.trained}
-          {counts.week.planned ? ` of ${counts.week.planned}` : ''} {counts.week.planned ? 'planned' : counts.week.trained === 1 ? 'day trained' : 'days trained'}
-        </Text>
-        <Icon name="forward" size={16} color={c.muted} />
-      </Pressable>
-      <View style={styles.row}>
-        {HEAD.map((h) => (
-          <Text key={h} variant="label" color="muted" align="center" style={styles.cell} accessible={false}>
-            {h}
-          </Text>
-        ))}
-      </View>
-      <View style={styles.row}>
-        {days.map((d) => (
-          <DayCell key={d.date} day={d} onPress={() => router.push(`/history/day?date=${d.date}`)} />
-        ))}
-      </View>
-    </Card>
-  );
-}
-
 function DayCell({ day, onPress }: { day: CalendarDay; onPress: () => void }) {
   const { c } = useTheme();
   const desc = describeDay(day);
@@ -219,7 +175,6 @@ const styles = StyleSheet.create({
   title: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 2 },
   edit: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: space.xs },
   row: { flexDirection: 'row' },
-  weekHead: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space.xs },
   cell: { flex: 1, alignItems: 'center' },
   tap: { minHeight: 60, justifyContent: 'center', paddingVertical: 2 },
   numBox: { minWidth: 40, height: 36, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
